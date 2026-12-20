@@ -19,6 +19,21 @@
   let sections = [...document.querySelectorAll(".fam")];
   const mineP = LS.get("vienaMinePlaces", {}); // lugar añadido -> token de borrado
   const extraBox = document.getElementById("extra");
+  const placeData = {}; // lugares descubiertos: id -> {name, cover, ...}
+  function coverOf(place) {
+    const list = (albums[place] || []).filter((x) => !x.pending);
+    const c = placeData[place] && placeData[place].cover;
+    return list.find((x) => x.id === c) || list[0] || null;
+  }
+  function showCover(place) {
+    const img = document.querySelector(`#${place} .cover`);
+    if (!img) return;
+    const ph = coverOf(place);
+    if (!ph) { img.hidden = true; img.removeAttribute("src"); return; }
+    const src = ph.local || imgUrl(ph.id);
+    if (img.getAttribute("src") !== src) img.src = src;
+    img.hidden = false;
+  }
   const fmtWhen = (t) => { const d = new Date(t); return d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); };
 
   const imgUrl = (id) => `/api/photo/${encodeURIComponent(id)}?k=${encodeURIComponent(KEY)}`;
@@ -44,6 +59,7 @@
     });
     sec.querySelector(".empty").hidden = list.length > 0;
     sec.querySelector("[data-count]").textContent = list.length ? `· ${list.length}` : "";
+    if (placeData[place]) showCover(place);
   }
 
   function msg(place, text) {
@@ -155,6 +171,11 @@
     lbTxt.textContent = `${ph.by} · ${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · ${cur.i + 1}/${list.length}`;
     lb.querySelector('[data-a="open"]').href = imgUrl(ph.id);
     lb.querySelector('[data-a="del"]').hidden = !mine[ph.id];
+    const cb = lb.querySelector('[data-a="cover"]');
+    cb.hidden = !placeData[cur.place];
+    const isCov = coverOf(cur.place) === ph;
+    cb.textContent = isCov ? "★ Es la portada" : "Poner de portada";
+    cb.disabled = isCov;
   }
   function closeLb() { lb.classList.remove("on"); }
   lb.addEventListener("click", async (e) => {
@@ -162,6 +183,21 @@
     if (e.target === lb || a === "close") return closeLb();
     if (a === "prev") { cur.i--; showLb(); }
     if (a === "next") { cur.i++; showLb(); }
+    if (a === "cover") {
+      const pid = cur.place;
+      const ph = albums[pid].filter((x) => !x.pending)[cur.i];
+      const cb = e.target.closest("button");
+      cb.disabled = true; cb.textContent = "Guardando…";
+      try {
+        coverPending[pid] = 1;
+        await api("/api/places/cover?id=" + encodeURIComponent(pid) + "&photo=" + encodeURIComponent(ph.id), { method: "PUT" });
+        placeData[pid].cover = ph.id;
+        showCover(pid);
+        showLb();
+        setTimeout(() => { delete coverPending[pid]; }, 90000);
+      } catch (err) { delete coverPending[pid]; lbTxt.textContent = err.message; cb.disabled = false; cb.textContent = "Poner de portada"; }
+      return;
+    }
     if (a === "del") {
       const list = albums[cur.place].filter((x) => !x.pending);
       const ph = list[cur.i];
@@ -208,6 +244,10 @@
     const h2 = document.createElement("h2"); h2.textContent = pl.name;
     const sub = document.createElement("div"); sub.className = "sub"; sub.textContent = "Añadido por " + pl.by + " · " + fmtWhen(pl.t);
     hd.append(h2, sub); head.append(no, hd); art.append(head);
+    placeData[pl.id] = pl;
+    const cov = document.createElement("img"); cov.className = "heroimg cover"; cov.alt = pl.name; cov.hidden = true;
+    cov.addEventListener("click", () => { const ph = coverOf(pl.id); const L = (albums[pl.id] || []).filter((x) => !x.pending); if (ph) openLb(pl.id, L.indexOf(ph)); });
+    art.append(cov);
     if (pl.note) { const pn = document.createElement("p"); pn.textContent = pl.note; art.append(pn); }
     const sec = document.createElement("section");
     sec.className = "fam"; sec.dataset.place = pl.id;
@@ -229,11 +269,12 @@
     return { art, sec };
   }
   const known = new Set();
+  const coverPending = {};
   async function loadPlaces() {
     const { places } = await api("/api/places");
     const ids = new Set(places.map((p) => p.id));
     for (const pl of places) {
-      if (known.has(pl.id)) continue;
+      if (known.has(pl.id)) { if (placeData[pl.id] && !coverPending[pl.id]) { placeData[pl.id].cover = pl.cover || ""; showCover(pl.id); } continue; }
       known.add(pl.id);
       const { art, sec } = placeCard(pl);
       extraBox.append(art);
