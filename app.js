@@ -18,7 +18,10 @@
   const albums = {}; // place -> [{id,by,t,local?}]
   let sections = [...document.querySelectorAll(".fam")];
   const mineP = LS.get("vienaMinePlaces", {}); // lugar añadido -> token de borrado
-  const extraBox = document.getElementById("extra");
+  const formSec = document.getElementById("descubiertos");
+  const addCard = (el) => formSec.parentNode.insertBefore(el, formSec);
+  // Hora prevista de cada parada de la ruta (hora de Viena, UTC+1)
+  const PLAN = { "rathausplatz": [20, 16, 0], "maria-theresien-platz": [20, 18, 0], "schonbrunn": [21, 9, 0], "naschmarkt": [21, 12, 30], "karlskirche": [21, 14, 15], "belvedere": [21, 15, 45], "hundertwasserhaus": [22, 9, 30], "hofburg": [22, 11, 0], "opera": [22, 15, 15], "prater": [22, 17, 0] };
   const placeData = {}; // lugares descubiertos: id -> {name, cover, ...}
   function coverOf(place) {
     const list = (albums[place] || []).filter((x) => !x.pending);
@@ -312,7 +315,7 @@
       if (known.has(pl.id)) { if (placeData[pl.id] && !coverPending[pl.id]) { placeData[pl.id].cover = pl.cover || ""; showCover(pl.id); } continue; }
       known.add(pl.id);
       const { art, sec } = placeCard(pl);
-      extraBox.append(art);
+      addCard(art);
       sections.push(sec);
       bindSection(sec);
       render(pl.id);
@@ -324,12 +327,22 @@
   }
   const justAdded = {};
   // Ordena los lugares descubiertos por la fecha de su primera foto (o la de alta si aún no tiene)
+  // Ordena todas las paradas (ruta y descubiertas) según se visitan:
+  // fecha de la primera foto; si aún no hay fotos, la hora prevista (ruta) o la de alta (descubiertos).
   function orderPlaces() {
-    const cards = [...extraBox.children];
-    const key = (el) => { const L = (albums[el.id] || []).filter((x) => !x.pending); return L.length ? Math.min(...L.map(whenOf)) : (placeData[el.id]?.t || 0); };
-    const sorted = [...cards].sort((a, b) => key(a) - key(b));
-    if (sorted.some((el, i) => el !== cards[i])) sorted.forEach((el) => extraBox.append(el));
+    const cards = [...formSec.parentNode.querySelectorAll(":scope > article.card")];
+    const key = (el) => {
+      const L = (albums[el.id] || []).filter((x) => !x.pending);
+      if (L.length) return Math.min(...L.map(whenOf));
+      const pl = PLAN[el.id];
+      if (pl) return Date.UTC(2026, 11, pl[0], pl[1] - 1, pl[2]);
+      return placeData[el.id]?.t || 0;
+    };
+    const keys = new Map(cards.map((el, i) => [el, [key(el), i]]));
+    const sorted = [...cards].sort((a, b) => (keys.get(a)[0] - keys.get(b)[0]) || (keys.get(a)[1] - keys.get(b)[1]));
+    if (sorted.some((el, i) => el !== cards[i])) sorted.forEach((el) => addCard(el));
   }
+
   const addf = document.getElementById("addf");
   addf.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -344,7 +357,7 @@
       justAdded[pl.id] = Date.now();
       known.add(pl.id);
       const { art, sec } = placeCard(pl);
-      extraBox.append(art); sections.push(sec); bindSection(sec); render(pl.id);
+      addCard(art); sections.push(sec); bindSection(sec); render(pl.id);
       document.getElementById("extra-empty").hidden = true;
       name.value = ""; note.value = "";
       art.scrollIntoView({ behavior: "smooth", block: "start" });
