@@ -65,6 +65,14 @@
     sec.querySelector(".empty").hidden = list.length > 0;
     sec.querySelector("[data-count]").textContent = list.length ? `· ${list.length}` : "";
     if (placeData[place]) showCover(place);
+    let sb = sec.querySelector(".slides");
+    const shown = list.filter((x) => !x.pending).length;
+    if (!sb && shown) {
+      sb = document.createElement("button"); sb.type = "button"; sb.className = "slides";
+      sb.addEventListener("click", () => openAll(place));
+      sec.querySelector(".fam-h").append(sb);
+    }
+    if (sb) { sb.hidden = !shown; sb.textContent = "▶ Diapositivas"; }
     let ib = sec.querySelector(".improve");
     const todo = list.filter((x) => !x.pending && !x.enh && (mine[x.id] || ADMIN));
     if (!ib && todo.length) {
@@ -479,9 +487,10 @@
   let slides = [], ssIdx = 0, selMode = false;
   const chosen = new Map(); // id -> Promise<File>
   const placeTitle = (id) => document.querySelector("#" + CSS.escape(id) + " h2")?.textContent || "";
-  function allPhotos() {
+  function allPhotos(only) {
     const out = [];
     for (const card of formSec.parentNode.querySelectorAll(":scope > article.card")) {
+      if (only && card.id !== only) continue;
       for (const ph of (albums[card.id] || []).filter((x) => !x.pending)) out.push({ ...ph, place: card.id, pname: placeTitle(card.id) });
     }
     return out;
@@ -509,8 +518,8 @@
     else { const p = fileFor(sl.ph, i + 1); p.catch(() => {}); chosen.set(sl.ph.id, p); sl.el.classList.add("sel"); }
     updPos();
   }
-  function openAll() {
-    slides = allPhotos().map((ph, i) => {
+  function openAll(only) {
+    slides = allPhotos(typeof only === "string" ? only : null).map((ph, i) => {
       const el = document.createElement("figure"); el.className = "ss-slide";
       const im = document.createElement("img"); im.alt = ph.pname; im.decoding = "async";
       const cap = document.createElement("figcaption");
@@ -527,8 +536,20 @@
     track.replaceChildren(...slides.map((s) => s.el));
     ssIdx = 0; ss.hidden = false; document.body.style.overflow = "hidden";
     track.scrollLeft = 0; loadNear(0); updPos(); ssMsg.textContent = "";
+    if (typeof only === "string" && slides.length > 1) play(true); else play(false);
   }
-  function closeAll() { ss.hidden = true; document.body.style.overflow = ""; track.replaceChildren(); }
+  function closeAll() { play(false); ss.hidden = true; document.body.style.overflow = ""; track.replaceChildren(); }
+  // Presentación automática (cada 4 s); se para al tocar o deslizar
+  const ssPlay = document.getElementById("ss-play");
+  let timer = null;
+  function play(on) {
+    clearInterval(timer); timer = null;
+    if (on && slides.length > 1) timer = setInterval(() => go(ssIdx + 1 >= slides.length ? 0 : ssIdx + 1), 4000);
+    ssPlay.textContent = timer ? "⏸ Pausa" : "▶ Presentar";
+    ssPlay.classList.toggle("on", !!timer);
+  }
+  ssPlay.addEventListener("click", () => play(!timer));
+  track.addEventListener("touchstart", () => { if (timer) play(false); }, { passive: true });
   function go(i) { i = Math.max(0, Math.min(slides.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" }); }
   let st;
   track.addEventListener("scroll", () => {

@@ -52,7 +52,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 .fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 18px #0004}
 .ss{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
 .ss[hidden]{display:none}
-.ss-top,.ss-bot{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.ss-top,.ss-bot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
 .ss-bot{flex-wrap:wrap;padding-bottom:max(12px,env(safe-area-inset-bottom));padding-top:10px}
 .ss-sp{flex:1}.ss-top span{font-size:14px;color:#ddd}
 .ss button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:20px;padding:9px 14px;font:inherit;font-weight:600;font-size:14px;min-height:44px;cursor:pointer}
@@ -71,6 +71,8 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 @media (hover:none){.ss-nav{display:none}}
 .enh{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;cursor:pointer;min-height:44px}.enh input{width:20px;height:20px;accent-color:#a52a38}
 .improve{background:#fff;color:#a52a38;border:1px solid #a52a38;border-radius:22px;padding:9px 14px;font:inherit;font-weight:700;font-size:13px;min-height:44px;cursor:pointer}.improve:disabled{opacity:.7}
+.slides{background:#132e48;color:#fff;border:0;border-radius:22px;padding:9px 14px;font:inherit;font-weight:700;font-size:13px;min-height:44px;cursor:pointer}
+.fam-h{row-gap:8px}
 </style></head><body>
 <header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">19–23 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
 <nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a><a href="#descubiertos">Descubiertos</a></nav>
@@ -243,7 +245,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <button class="up" type="submit">＋ Añadir lugar</button><p class="msg" id="np-msg" hidden></p></form>
 <p class="empty" id="extra-empty">Todavía no habéis añadido ningún lugar.</p></section>
 </main><button type="button" class="seeall fab" data-seeall hidden>▶ Ver todo</button><footer>Guía de Viena · comparte el enlace completo solo con la familia.</footer><div class="ss" id="ss" role="dialog" aria-modal="true" aria-label="Todas las fotos" hidden>
-<div class="ss-top"><span id="ss-pos"></span><span class="ss-sp"></span><button type="button" id="ss-sel">Seleccionar</button><button type="button" id="ss-close" aria-label="Cerrar">✕</button></div>
+<div class="ss-top"><span id="ss-pos"></span><span class="ss-sp"></span><button type="button" id="ss-play">▶ Presentar</button><button type="button" id="ss-sel">Seleccionar</button><button type="button" id="ss-close" aria-label="Cerrar">✕</button></div>
 <div class="ss-track" id="ss-track"></div>
 <button type="button" class="ss-nav ss-prev" id="ss-prev" aria-label="Anterior">‹</button><button type="button" class="ss-nav ss-next" id="ss-next" aria-label="Siguiente">›</button>
 <div class="ss-bot" id="ss-bot" hidden><button type="button" id="ss-all">Seleccionar todas</button><button type="button" id="ss-dl" class="ss-dl" disabled>Guardar (0)</button><p id="ss-msg"></p></div>
