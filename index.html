@@ -1,0 +1,196 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viena en Navidad · Guía visual</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ed;color:#1e2932;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.hero{padding:38px 22px 30px;background:linear-gradient(145deg,#132e48,#24526a 60%,#9b3541);color:white}
+.kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;opacity:.85}h1{font-size:clamp(36px,10vw,56px);line-height:1;margin:12px 0}.family-name{font-size:.44em;letter-spacing:-.02em;display:inline-block;white-space:nowrap;max-width:100%;}
+.hero p{max-width:640px;color:#f5eade}
+.pill{display:inline-block;border:1px solid #ffffff66;border-radius:22px;padding:5px 10px;font-size:12px;margin:6px 5px 0 0}
+nav{position:sticky;top:0;background:white;z-index:3;display:flex;gap:7px;overflow:auto;padding:10px;box-shadow:0 2px 9px #0001}nav a{white-space:nowrap;background:#f1ece4;color:#26394a;text-decoration:none;padding:7px 10px;border-radius:18px;font-size:12px;font-weight:700}
+main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{background:white;border-radius:18px;padding:17px;margin-bottom:15px;box-shadow:0 4px 16px #172b3a0c}
+.tag{font-size:11px;color:#a52a38;font-weight:800;letter-spacing:.12em;text-transform:uppercase}h2{margin:0;font-size:23px;line-height:1.15}h3{margin:5px 0}.head{display:flex;gap:12px;align-items:center;margin-bottom:12px}.no{background:#a52a38;color:white;border-radius:11px;padding:8px 10px;font-weight:800}.sub{color:#68747c;font-size:13px}.heroimg{width:100%;height:auto;max-height:520px;object-fit:cover;border-radius:13px;display:block;background:#eee}.time{font-weight:800;color:#a52a38;margin-top:12px}.tip{background:#f8f2e8;border-left:3px solid #c69a54;padding:10px 12px;border-radius:0 10px 10px 0}.price{font-size:14px}.day{padding:11px 0;border-bottom:1px solid #eee}.day:last-child{border:0}.credit{font-size:12px;color:#6b747b}a{color:#8e2635}footer{text-align:center;padding:20px;color:#6b747b;font-size:12px}
+
+.fam{margin-top:14px;padding-top:14px;border-top:1px dashed #e2d8c8}
+.fam-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fam-h h3{font-size:16px;margin:0}.fam-n{color:#68747c;font-size:13px;font-weight:400}
+.up{display:inline-flex;align-items:center;gap:6px;background:#a52a38;color:#fff;border:0;border-radius:22px;padding:11px 16px;font:inherit;font-weight:700;font-size:14px;line-height:1;cursor:pointer;min-height:44px}
+.up:focus-visible,.th:focus-visible,.namebox input:focus-visible{outline:3px solid #c69a54;outline-offset:2px}
+.up input{display:none}.up[aria-busy=true]{opacity:.65;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:10px}
+.th{position:relative;padding:0;border:0;background:#eee;border-radius:9px;overflow:hidden;aspect-ratio:1;cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;left:0;right:0;bottom:0;padding:12px 5px 4px;font-size:11px;color:#fff;background:linear-gradient(transparent,#000a);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th.pending{opacity:.5}
+.empty{color:#68747c;font-size:13px;margin:8px 0 0}
+.msg{font-size:13px;color:#a52a38;margin:8px 0 0}
+.namebox{margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.namebox label{font-weight:700;font-size:14px}.namebox input{font-size:16px;padding:9px 11px;border:1px solid #d8cfc2;border-radius:10px;min-width:0;flex:1 1 160px}
+.lb{position:fixed;inset:0;background:#000e;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.lb.on{display:flex}.lb img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:8px}
+.lb p{color:#eee;font-size:14px;margin:10px 0}.lb-b{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lb button,.lb a{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:20px;padding:10px 15px;font:inherit;font-weight:600;font-size:14px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.lb .del{border-color:#ff8a8a;color:#ffb3b3}
+.nokey{background:#fff3cd;color:#5c4400;padding:12px 14px;border-radius:12px;margin-bottom:15px;font-size:14px}
+</style></head><body>
+<header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">20–22 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
+<nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a></nav>
+<main><div class="nokey" id="nokey" hidden>Para ver y subir fotos abre la guía con el enlace completo que te ha enviado la familia.</div><section class="intro" id="ruta"><div class="tag">El recorrido</div><h2>Tres días, diez lugares y sin prisas</h2>
+<div class="day"><b>DOMINGO 20 · Mercadillos</b><br>16:00 Rathausplatz · 18:00 Maria-Theresien-Platz</div>
+<div class="day"><b>LUNES 21 · Palacios y gastronomía</b><br>09:00 Schönbrunn · 12:30 Naschmarkt · 14:15 Karlskirche · 15:45 Belvedere</div>
+<div class="day"><b>MARTES 22 · Viena imperial y diferente</b><br>09:30 Hundertwasserhaus · 11:00 Hofburg · 15:15 Ópera · 17:00 Prater</div>
+<p class="tip"><b>Consejo:</b> en diciembre anochece pronto. Reserva la luz del día para palacios y fachadas; deja mercadillos y noria para el atardecer.</p><div class="namebox"><label for="who">Tu nombre para las fotos</label><input id="who" autocomplete="given-name" placeholder="Ej.: Ana" maxlength="40"></div>
+<p class="sub">Cada lugar tiene su álbum: pulsa «Subir fotos» y elige de la galería o haz una con la cámara.</p></section>
+
+    <article class="card" id="rathausplatz">
+      <div class="head"><span class="no">01</span><div><h2>Rathausplatz</h2><div class="sub">Mercadillo del Ayuntamiento</div></div></div>
+      <img class="heroimg" src="img/01.jpg" alt="Rathausplatz">
+      <div class="time">◷ Domingo 20 · 16:00–17:45</div>
+      <p>El gran clásico navideño de Viena: puestos de artesanía, dulces y vino caliente frente al Ayuntamiento neogótico.</p>
+      <p class="tip"><b>El mejor momento:</b> Llega con la última luz y quédate cuando se enciendan todas las luces. El mercado suele abrir de 10:00 a 22:00.</p>
+      <p class="price"><b>Entrada:</b> Gratis</p>
+          <section class="fam" data-place="rathausplatz">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Rathausplatz. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="maria-theresien-platz">
+      <div class="head"><span class="no">02</span><div><h2>Maria-Theresien-Platz</h2><div class="sub">Entre los dos museos gemelos</div></div></div>
+      <img class="heroimg" src="img/02.jpg" alt="Maria-Theresien-Platz">
+      <div class="time">◷ Domingo 20 · 18:00–19:15</div>
+      <p>Una plaza monumental entre el Museo de Historia del Arte y el Museo de Historia Natural. La estatua central representa a la emperatriz María Teresa.</p>
+      <p class="tip"><b>El mejor momento:</b> Disfrútala ya iluminada; está a unos 10–12 minutos andando del Rathaus.</p>
+      <p class="price"><b>Entrada:</b> Gratis</p>
+          <section class="fam" data-place="maria-theresien-platz">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Maria-Theresien-Platz. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="schonbrunn">
+      <div class="head"><span class="no">03</span><div><h2>Schönbrunn</h2><div class="sub">Palacio y jardines imperiales</div></div></div>
+      <img class="heroimg" src="img/03.jpg" alt="Schönbrunn">
+      <div class="time">◷ Lunes 21 · 09:00–12:00</div>
+      <p>Residencia de verano de los Habsburgo y escenario de la vida imperial de María Teresa y Francisco José. Salones fastuosos y jardines que suben hasta la Gloriette.</p>
+      <p class="tip"><b>El mejor momento:</b> Primera hora para los interiores; después pasea por los jardines y el mercadillo.</p>
+      <p class="price"><b>Entrada:</b> Jardines gratis · interiores desde 30 € (consultar modalidad)</p>
+          <section class="fam" data-place="schonbrunn">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Schönbrunn. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="naschmarkt">
+      <div class="head"><span class="no">04</span><div><h2>Naschmarkt</h2><div class="sub">El mercado gastronómico</div></div></div>
+      <img class="heroimg" src="img/04.jpg" alt="Naschmarkt">
+      <div class="time">◷ Lunes 21 · 12:30–14:00</div>
+      <p>Un mercado histórico con puestos de especias, quesos, frutas, productos locales y cocinas de muchos países.</p>
+      <p class="tip"><b>El mejor momento:</b> Perfecto para comer y probar varias cosas. Los domingos los puestos del mercado están cerrados.</p>
+      <p class="price"><b>Entrada:</b> Entrada gratis; comida aparte</p>
+          <section class="fam" data-place="naschmarkt">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Naschmarkt. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="karlskirche">
+      <div class="head"><span class="no">05</span><div><h2>Karlskirche</h2><div class="sub">Iglesia de San Carlos</div></div></div>
+      <img class="heroimg" src="img/05.jpg" alt="Karlskirche">
+      <div class="time">◷ Lunes 21 · 14:15–15:15</div>
+      <p>Carlos VI mandó construirla tras la peste de 1713. Su gran cúpula y las columnas monumentales la convierten en una de las iglesias barrocas más reconocibles de Viena.</p>
+      <p class="tip"><b>El mejor momento:</b> Entra para ver los frescos de la cúpula; la fachada también luce muy bien con la luz de la tarde.</p>
+      <p class="price"><b>Entrada:</b> Aprox. 9,50 € adulto; confirmar</p>
+          <section class="fam" data-place="karlskirche">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Karlskirche. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="belvedere">
+      <div class="head"><span class="no">06</span><div><h2>Belvedere</h2><div class="sub">Palacio y colección de arte</div></div></div>
+      <img class="heroimg" src="img/06.jpg" alt="Belvedere">
+      <div class="time">◷ Lunes 21 · 15:45–18:00</div>
+      <p>El príncipe Eugenio de Saboya encargó este conjunto barroco como residencia de verano. Hoy alberga obras maestras, entre ellas El beso de Gustav Klimt.</p>
+      <p class="tip"><b>El mejor momento:</b> Reserva entrada con hora. Deja tiempo para los jardines y el mercadillo al atardecer.</p>
+      <p class="price"><b>Entrada:</b> Belvedere Superior: aprox. 23 € adulto</p>
+          <section class="fam" data-place="belvedere">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Belvedere. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="hundertwasserhaus">
+      <div class="head"><span class="no">07</span><div><h2>Hundertwasserhaus</h2><div class="sub">La casa de colores</div></div></div>
+      <img class="heroimg" src="img/07.jpg" alt="Hundertwasserhaus">
+      <div class="time">◷ Martes 22 · 09:30–10:15</div>
+      <p>Edificio residencial diseñado por Friedensreich Hundertwasser y construido entre 1983 y 1985. No hay líneas rectas: colores, ventanas desiguales y vegetación integrada.</p>
+      <p class="tip"><b>El mejor momento:</b> Es una visita exterior: respeta la privacidad de los residentes. Acércate también al Hundertwasser Village.</p>
+      <p class="price"><b>Entrada:</b> Exterior gratis</p>
+          <section class="fam" data-place="hundertwasserhaus">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Hundertwasserhaus. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="hofburg">
+      <div class="head"><span class="no">08</span><div><h2>Hofburg</h2><div class="sub">El palacio de los Habsburgo</div></div></div>
+      <img class="heroimg" src="img/08.jpg" alt="Hofburg">
+      <div class="time">◷ Martes 22 · 11:00–12:45</div>
+      <p>Durante siglos fue el centro del poder de los Habsburgo. El complejo reúne patios, capillas, apartamentos imperiales y el Museo Sisi.</p>
+      <p class="tip"><b>El mejor momento:</b> Pasea por Michaelerplatz y los patios; entra al Museo Sisi si te interesa la historia de la emperatriz.</p>
+      <p class="price"><b>Entrada:</b> Patios exteriores gratis; museo con entrada</p>
+          <section class="fam" data-place="hofburg">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Hofburg. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="opera">
+      <div class="head"><span class="no">09</span><div><h2>Ópera Estatal</h2><div class="sub">Wiener Staatsoper</div></div></div>
+      <img class="heroimg" src="img/09.jpg" alt="Ópera Estatal">
+      <div class="time">◷ Martes 22 · 15:15–16:00</div>
+      <p>Inaugurada en 1869 con Don Giovanni de Mozart, es uno de los grandes templos mundiales de la ópera.</p>
+      <p class="tip"><b>El mejor momento:</b> La fachada es especialmente fotogénica al anochecer. Las visitas guiadas dependen del calendario de funciones y ensayos.</p>
+      <p class="price"><b>Entrada:</b> Exterior gratis; visitas guiadas de pago según calendario</p>
+          <section class="fam" data-place="opera">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Ópera Estatal. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+    <article class="card" id="prater">
+      <div class="head"><span class="no">10</span><div><h2>Prater</h2><div class="sub">La noria gigante</div></div></div>
+      <img class="heroimg" src="img/10.jpg" alt="Prater">
+      <div class="time">◷ Martes 22 · 17:00–19:00</div>
+      <p>Antiguos terrenos de caza imperiales abiertos al público por José II en 1766. La Wiener Riesenrad se inauguró en 1897 y es uno de los símbolos de Viena.</p>
+      <p class="tip"><b>El mejor momento:</b> Ve al caer la tarde para verla iluminada y disfrutar de las vistas nocturnas.</p>
+      <p class="price"><b>Entrada:</b> Parque gratis · noria aprox. 14,50 € adulto</p>
+          <section class="fam" data-place="prater">
+        <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
+        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <div class="grid"></div>
+        <p class="empty">Todavía no hay fotos de Prater. ¡Sé el primero!</p>
+        <p class="msg" hidden></p>
+      </section>
+    </article>
+</main><footer>Guía de Viena · comparte el enlace completo solo con la familia.</footer><div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><p></p>
+<div class="lb-b"><button data-a="prev">‹ Anterior</button><a data-a="open" target="_blank" rel="noopener">Abrir / guardar</a><button data-a="del" class="del" hidden>Borrar</button><button data-a="next">Siguiente ›</button><button data-a="close">Cerrar ✕</button></div></div>
+<script src="app.js"></script></body></html>
