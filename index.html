@@ -80,6 +80,10 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 .newtag{margin-left:6px;background:#c69a54;color:#1e2932;border-radius:12px;padding:2px 8px;font-size:12px;font-weight:800;vertical-align:middle}.newtag[hidden]{display:none}
 .th.new{outline:3px solid #c69a54;outline-offset:-3px}
 .th.new::after{content:"NUEVA";position:absolute;top:5px;left:5px;background:#c69a54;color:#1e2932;font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px}
+.lb video{max-width:100%;max-height:78vh;border-radius:8px;background:#000}
+.ss-slide video{max-width:100%;max-height:calc(100% - 70px);border-radius:6px;background:#000}
+.th.vid::before{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 2px 8px #000a;z-index:1}
+.th.vid img:not([src]){visibility:hidden}.th.vid{background:#26394a}
 </style></head><body>
 <header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">19–23 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
 <nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a><a href="#descubiertos">Descubiertos</a></nav>
@@ -93,7 +97,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <label class="enh"><input type="checkbox" id="enh" checked> Mejorar las fotos al subirlas (luz, color y nitidez)</label>
 <div class="notif" id="notif"><b>Avisos de fotos nuevas</b><p id="notif-txt">Recibe una notificación en el móvil cuando alguien de la familia suba fotos.</p><div id="notif-act"><button id="notif-on" type="button">Activar avisos</button></div></div>
 <p><button type="button" class="seeall" data-seeall>▶ Ver todas las fotos</button></p>
-<p class="sub">Cada lugar tiene su álbum: pulsa «Subir fotos» y elige de la galería o haz una con la cámara.</p></section>
+<p class="sub">Cada lugar tiene su álbum: pulsa «Subir fotos» y elige fotos o vídeos cortos (hasta 25 MB) de la galería, o hazlos con la cámara.</p></section>
 
     <article class="card" id="rathausplatz">
       <div class="head"><span class="no">01</span><div><h2>Rathausplatz</h2><div class="sub">Mercadillo del Ayuntamiento</div></div></div>
@@ -104,7 +108,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Gratis</p>
           <section class="fam" data-place="rathausplatz">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Rathausplatz. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -119,7 +123,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Gratis</p>
           <section class="fam" data-place="maria-theresien-platz">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Maria-Theresien-Platz. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -134,7 +138,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Jardines gratis · interiores desde 30 € (consultar modalidad)</p>
           <section class="fam" data-place="schonbrunn">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Schönbrunn. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -149,7 +153,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Entrada gratis; comida aparte</p>
           <section class="fam" data-place="naschmarkt">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Naschmarkt. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -164,7 +168,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Aprox. 9,50 € adulto; confirmar</p>
           <section class="fam" data-place="karlskirche">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Karlskirche. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -179,7 +183,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Belvedere Superior: aprox. 23 € adulto</p>
           <section class="fam" data-place="belvedere">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Belvedere. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -194,7 +198,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Exterior gratis</p>
           <section class="fam" data-place="hundertwasserhaus">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Hundertwasserhaus. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -209,7 +213,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Patios exteriores gratis; museo con entrada</p>
           <section class="fam" data-place="hofburg">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Hofburg. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -224,7 +228,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Exterior gratis; visitas guiadas de pago según calendario</p>
           <section class="fam" data-place="opera">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Ópera Estatal. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -239,7 +243,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
       <p class="price"><b>Entrada:</b> Parque gratis · noria aprox. 14,50 € adulto</p>
           <section class="fam" data-place="prater">
         <div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3>
-        <label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div>
+        <label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div>
         <div class="grid"></div>
         <p class="empty">Todavía no hay fotos de Prater. ¡Sé el primero!</p>
         <p class="msg" hidden></p>
@@ -257,6 +261,6 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <button type="button" class="ss-nav ss-prev" id="ss-prev" aria-label="Anterior">‹</button><button type="button" class="ss-nav ss-next" id="ss-next" aria-label="Siguiente">›</button>
 <div class="ss-bot" id="ss-bot" hidden><button type="button" id="ss-all">Seleccionar todas</button><button type="button" id="ss-dl" class="ss-dl" disabled>Guardar (0)</button><p id="ss-msg"></p></div>
 </div>
-<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><p></p>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><video controls playsinline preload="metadata" hidden></video><p></p>
 <div class="lb-b"><button data-a="prev">‹ Anterior</button><a data-a="open" target="_blank" rel="noopener">Abrir / guardar</a><button data-a="cover" hidden>Poner de portada</button><button data-a="move">↪ Mover a otro sitio</button><button data-a="del" class="del" hidden>Borrar</button><button data-a="next">Siguiente ›</button><button data-a="close">Cerrar ✕</button></div><div class="mv" hidden></div></div>
 <script src="app.js"></script></body></html>

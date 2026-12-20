@@ -58,7 +58,7 @@
   const PLAN = { "rathausplatz": [20, 16, 0], "maria-theresien-platz": [20, 18, 0], "schonbrunn": [21, 9, 0], "naschmarkt": [21, 12, 30], "karlskirche": [21, 14, 15], "belvedere": [21, 15, 45], "hundertwasserhaus": [22, 9, 30], "hofburg": [22, 11, 0], "opera": [22, 15, 15], "prater": [22, 17, 0] };
   const placeData = {}; // lugares descubiertos: id -> {name, cover, ...}
   function coverOf(place) {
-    const list = (albums[place] || []).filter((x) => !x.pending);
+    const list = (albums[place] || []).filter((x) => !x.pending && !x.v);
     const c = placeData[place] && placeData[place].cover;
     return list.find((x) => x.id === c) || list[0] || null;
   }
@@ -74,6 +74,30 @@
   const fmtWhen = (t) => { const d = new Date(t); return d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); };
 
   const imgUrl = (id) => `/api/photo/${encodeURIComponent(id)}?k=${encodeURIComponent(KEY)}`;
+  const posterUrl = (id) => `/api/poster/${encodeURIComponent(id)}?k=${encodeURIComponent(KEY)}`;
+  const thumbSrc = (ph) => ph.v ? (ph.poster || posterUrl(ph.id)) : (ph.local || imgUrl(ph.id));
+  const MAX_VIDEO = 25 * 1000 * 1000;
+  // Primer fotograma de un vídeo como miniatura (JPEG)
+  function videoPoster(file) {
+    return new Promise((res) => {
+      const v = document.createElement("video"), url = URL.createObjectURL(file);
+      let done = false;
+      const fin = (b) => { if (done) return; done = true; URL.revokeObjectURL(url); res(b); };
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+      v.addEventListener("loadeddata", () => { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); } catch { fin(null); } });
+      v.addEventListener("seeked", () => {
+        try {
+          const W = 720, k = Math.min(1, W / Math.max(v.videoWidth, v.videoHeight));
+          const c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob((b) => fin(b), "image/jpeg", 0.8);
+        } catch { fin(null); }
+      });
+      v.addEventListener("error", () => fin(null));
+      setTimeout(() => fin(null), 8000);
+      v.load();
+    });
+  }
 
   function render(place) {
     const sec = document.querySelector(`.fam[data-place="${place}"]`);
@@ -88,7 +112,8 @@
       const im = document.createElement("img");
       im.loading = "lazy";
       im.alt = "";
-      im.src = ph.local || imgUrl(ph.id);
+      im.src = thumbSrc(ph);
+      if (ph.v) { b.classList.add("vid"); im.onerror = () => { im.removeAttribute("src"); }; }
       const tag = document.createElement("span");
       tag.textContent = ph.by;
       b.append(im, tag);
@@ -108,7 +133,7 @@
     }
     if (sb) { sb.hidden = !shown; sb.textContent = "▶ Diapositivas"; }
     let ib = sec.querySelector(".improve");
-    const todo = list.filter((x) => !x.pending && !x.enh && (mine[x.id] || ADMIN));
+    const todo = list.filter((x) => !x.pending && !x.v && !x.enh && (mine[x.id] || ADMIN));
     if (!ib && todo.length) {
       ib = document.createElement("button"); ib.type = "button"; ib.className = "improve";
       ib.addEventListener("click", () => improveAll(place, ib));
@@ -117,7 +142,7 @@
     if (ib && !ib.dataset.busy) { ib.hidden = !todo.length; ib.textContent = "✨ Mejorar " + todo.length + (todo.length > 1 ? " fotos" : " foto"); }
   }
   async function improveAll(place, ib) {
-    const todo = (albums[place] || []).filter((x) => !x.pending && !x.enh && (mine[x.id] || ADMIN));
+    const todo = (albums[place] || []).filter((x) => !x.pending && !x.v && !x.enh && (mine[x.id] || ADMIN));
     if (!todo.length) return;
     ib.dataset.busy = "1"; ib.disabled = true; msg(place, "");
     let done = 0, fails = 0;
@@ -301,7 +326,24 @@
       const temp = { id: "tmp" + Math.random(), by: who.value.trim(), t: Date.now(), pending: true, local: URL.createObjectURL(file) };
       albums[place].push(temp);
       render(place);
+      const isVid = /^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name || "");
+      if (isVid) { temp.v = 1; temp.local = null; }
       try {
+        if (isVid) {
+          if (file.size > MAX_VIDEO) throw new Error("el vídeo pesa " + Math.round(file.size / 1e6) + " MB y el máximo es 25 MB (unos 20–30 s)");
+          const poster = await videoPoster(file);
+          if (poster) { temp.poster = URL.createObjectURL(poster); render(place); }
+          const type = /^video\/(mp4|quicktime|webm)$/.test(file.type) ? file.type : (/\.webm$/i.test(file.name) ? "video/webm" : /\.mp4$/i.test(file.name) ? "video/mp4" : "video/quicktime");
+          const lm = file.lastModified, taken = lm > 946684800000 && lm < Date.now() + 864e5 ? lm : 0;
+          const r = await api(`/api/photos?place=${place}`, { method: "POST", headers: { "content-type": type, "x-name": encodeURIComponent(who.value.trim()), ...(taken ? { "x-taken": String(taken) } : {}) }, body: file });
+          if (poster) await api("/api/poster/" + encodeURIComponent(r.id), { method: "POST", headers: { "content-type": "image/jpeg" }, body: poster }).catch(() => {});
+          mine[r.id] = r.delToken; LS.set("vienaMine", mine);
+          seen.add(seenKey(r.id)); saveSeen();
+          Object.assign(temp, { id: r.id, by: r.by, t: r.t, taken: r.taken, v: 1, pending: false, localVid: URL.createObjectURL(file) });
+          albums[place].sort((a, b) => (a.pending - b.pending) || (whenOf(a) - whenOf(b)));
+          render(place);
+          continue;
+        }
         const taken = await photoDate(file);
         const blob = await shrink(file);
         const wasEnh = enhanceOn();
@@ -319,7 +361,7 @@
         fails++;
         const L = albums[place], j = L.indexOf(temp);
         if (j >= 0) L.splice(j, 1);
-        msg(place, `No se pudo subir ${fails > 1 ? fails + " fotos" : "una foto"}: ${e.message}`);
+        msg(place, `No se pudo subir ${fails > 1 ? fails + " archivos" : isVid ? "un vídeo" : "una foto"}: ${e.message}`);
       }
       render(place);
     }
@@ -337,7 +379,7 @@
 
   // Visor a pantalla completa
   const lb = document.getElementById("lb");
-  const lbImg = lb.querySelector("img"), lbTxt = lb.querySelector("p");
+  const lbImg = lb.querySelector("img"), lbTxt = lb.querySelector("p"), lbVid = lb.querySelector("video");
   let cur = { place: null, i: 0 };
   function openLb(place, i) { cur = { place, i }; showLb(); lb.classList.add("on"); lb.querySelector('[data-a="close"]').focus(); }
   function showLb() {
@@ -346,7 +388,9 @@
     cur.i = (cur.i + list.length) % list.length;
     const ph = list[cur.i];
     markSeen(ph);
-    lbImg.src = ph.local || imgUrl(ph.id);
+    lbVid.pause();
+    if (ph.v) { lbImg.hidden = true; lbImg.removeAttribute("src"); lbVid.hidden = false; lbVid.poster = thumbSrc(ph); lbVid.src = ph.localVid || imgUrl(ph.id); }
+    else { lbVid.hidden = true; lbVid.removeAttribute("src"); lbVid.load(); lbImg.hidden = false; lbImg.src = ph.local || imgUrl(ph.id); }
     const d = new Date(whenOf(ph));
     lbTxt.textContent = `${ph.by} · ${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · ${cur.i + 1}/${list.length}`;
     lb.querySelector('[data-a="open"]').href = imgUrl(ph.id);
@@ -358,7 +402,7 @@
     cb.textContent = isCov ? "★ Es la portada" : "Poner de portada";
     cb.disabled = isCov;
   }
-  function closeLb() { lb.classList.remove("on"); }
+  function closeLb() { lb.classList.remove("on"); lbVid.pause(); }
   lb.addEventListener("click", async (e) => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (e.target === lb || a === "close") return closeLb();
@@ -465,7 +509,7 @@
     if (pl.note) { const pn = document.createElement("p"); pn.textContent = pl.note; art.append(pn); }
     const sec = document.createElement("section");
     sec.className = "fam"; sec.dataset.place = pl.id;
-    sec.innerHTML = '<div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3><label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div><div class="grid"></div><p class="empty"></p><p class="msg" hidden></p>';
+    sec.innerHTML = '<div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3><label class="up"><input type="file" accept="image/*,video/*" multiple>＋ Subir fotos</label></div><div class="grid"></div><p class="empty"></p><p class="msg" hidden></p>';
     sec.querySelector(".empty").textContent = "Todavía no hay fotos de " + pl.name + ".";
     art.append(sec);
     if (mineP[pl.id]) {
@@ -575,8 +619,8 @@
     if (slides[i]) markSeen(slides[i].ph);
     for (let j = i - 2; j <= i + 2; j++) {
       const sl = slides[j]; if (!sl) continue;
-      const im = sl.el.querySelector("img");
-      if (!im.getAttribute("src")) im.src = sl.ph.local || imgUrl(sl.ph.id);
+      const im = sl.el.querySelector(".ss-media");
+      if (!im.getAttribute("src")) im.src = sl.ph.v ? (sl.ph.localVid || imgUrl(sl.ph.id)) : (sl.ph.local || imgUrl(sl.ph.id));
     }
   }
   function updPos() {
@@ -586,8 +630,8 @@
   }
   function fileFor(ph, n) {
     const slug = (ph.pname || "viena").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
-    return fetch(ph.local || imgUrl(ph.id)).then((r) => { if (!r.ok) throw new Error("No se pudo descargar una foto"); return r.blob(); })
-      .then((b) => new File([b], "viena-" + slug + "-" + n + ".jpg", { type: b.type || "image/jpeg" }));
+    return fetch(ph.v ? (ph.localVid || imgUrl(ph.id)) : (ph.local || imgUrl(ph.id))).then((r) => { if (!r.ok) throw new Error("No se pudo descargar un archivo"); return r.blob(); })
+      .then((b) => { const t = b.type || (ph.v ? "video/mp4" : "image/jpeg"); const ext = t.includes("quicktime") ? "mov" : t.includes("webm") ? "webm" : t.includes("mp4") ? "mp4" : "jpg"; return new File([b], "viena-" + slug + "-" + n + "." + ext, { type: t }); });
   }
   function toggleSel(i) {
     const sl = slides[i]; if (!sl) return;
@@ -598,7 +642,10 @@
   function openAll(only) {
     slides = allPhotos(typeof only === "string" || typeof only === "function" ? only : null).map((ph, i) => {
       const el = document.createElement("figure"); el.className = "ss-slide";
-      const im = document.createElement("img"); im.alt = ph.pname; im.decoding = "async";
+      let im;
+      if (ph.v) { im = document.createElement("video"); im.controls = true; im.playsInline = true; im.preload = "none"; im.poster = thumbSrc(ph); im.dataset.v = "1"; }
+      else { im = document.createElement("img"); im.alt = ph.pname; im.decoding = "async"; }
+      im.className = "ss-media";
       const cap = document.createElement("figcaption");
       const b = document.createElement("b"); b.textContent = ph.pname;
       const d = new Date(whenOf(ph));
@@ -615,13 +662,13 @@
     track.scrollLeft = 0; loadNear(0); updPos(); ssMsg.textContent = "";
     if (typeof only === "string" && slides.length > 1) play(true); else play(false);
   }
-  function closeAll() { play(false); ss.hidden = true; document.body.style.overflow = ""; track.replaceChildren(); }
+  function closeAll() { track.querySelectorAll("video").forEach((v) => v.pause()); play(false); ss.hidden = true; document.body.style.overflow = ""; track.replaceChildren(); }
   // Presentación automática (cada 4 s); se para al tocar o deslizar
   const ssPlay = document.getElementById("ss-play");
   let timer = null;
   function play(on) {
     clearInterval(timer); timer = null;
-    if (on && slides.length > 1) timer = setInterval(() => go(ssIdx + 1 >= slides.length ? 0 : ssIdx + 1), 4000);
+    if (on && slides.length > 1) timer = setInterval(() => { const v = slides[ssIdx]?.el.querySelector("video"); if (v && !v.paused && !v.ended) return; go(ssIdx + 1 >= slides.length ? 0 : ssIdx + 1); }, 4000);
     ssPlay.textContent = timer ? "⏸ Pausa" : "▶ Presentar";
     ssPlay.classList.toggle("on", !!timer);
   }
@@ -631,7 +678,7 @@
   let st;
   track.addEventListener("scroll", () => {
     clearTimeout(st);
-    st = setTimeout(() => { const i = Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))); if (i !== ssIdx) { ssIdx = i; updPos(); } loadNear(ssIdx); }, 60);
+    st = setTimeout(() => { const i = Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))); if (i !== ssIdx) { ssIdx = i; updPos(); slides.forEach((s2, j) => { if (j !== i) s2.el.querySelector("video")?.pause(); }); } loadNear(ssIdx); }, 60);
   }, { passive: true });
   document.querySelectorAll("[data-seeall]").forEach((b) => b.addEventListener("click", () => openAll()));
   document.getElementById("newbar").addEventListener("click", () => openAll(isNew));
