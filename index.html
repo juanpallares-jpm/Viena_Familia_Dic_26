@@ -42,9 +42,14 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 .notif button{background:#132e48;color:#fff;border:0;border-radius:22px;padding:11px 16px;font:inherit;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
 .notif button.sec{background:transparent;color:#132e48;border:1px solid #132e48;margin-left:6px}
 .notif ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+.addf{display:grid;gap:6px;margin-top:12px}.addf label{font-weight:700;font-size:14px}
+.addf input,.addf textarea{font:inherit;font-size:16px;padding:9px 11px;border:1px solid #d8cfc2;border-radius:10px;width:100%}
+.addf button{justify-self:start;margin-top:6px}.addf button:disabled{opacity:.6}
+.extra-card .no{background:#c69a54}
+.delplace{margin-top:12px;background:none;border:0;color:#8e2635;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
 </style></head><body>
 <header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">20–22 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
-<nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a></nav>
+<nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a><a href="#descubiertos">Descubiertos</a></nav>
 <main><div class="nokey" id="nokey" hidden>Para ver y subir fotos abre la guía con el enlace completo que te ha enviado la familia.</div><section class="intro" id="ruta"><div class="tag">El recorrido</div><h2>Tres días, diez lugares y sin prisas</h2>
 <div class="day"><b>DOMINGO 20 · Mercadillos</b><br>16:00 Rathausplatz · 18:00 Maria-Theresien-Platz</div>
 <div class="day"><b>LUNES 21 · Palacios y gastronomía</b><br>09:00 Schönbrunn · 12:30 Naschmarkt · 14:15 Karlskirche · 15:45 Belvedere</div>
@@ -203,6 +208,13 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
         <p class="msg" hidden></p>
       </section>
     </article>
+<section class="intro" id="descubiertos"><div class="tag">Fuera de la ruta</div><h2>Lugares descubiertos</h2>
+<p class="sub">¿Habéis entrado en un café, una iglesia o un rincón que no estaba en la guía? Añádelo aquí y subid sus fotos.</p>
+<form id="addf" class="addf"><label for="np-name">Nombre del lugar</label><input id="np-name" maxlength="60" required placeholder="Ej.: Café Central" autocomplete="off">
+<label for="np-note">Comentario (opcional)</label><textarea id="np-note" maxlength="300" rows="2" placeholder="Qué tal estuvo, qué probasteis…"></textarea>
+<button class="up" type="submit">＋ Añadir lugar</button><p class="msg" id="np-msg" hidden></p></form>
+<p class="empty" id="extra-empty">Todavía no habéis añadido ningún lugar.</p></section>
+<div id="extra"></div>
 </main><footer>Guía de Viena · comparte el enlace completo solo con la familia.</footer><div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><p></p>
 <div class="lb-b"><button data-a="prev">‹ Anterior</button><a data-a="open" target="_blank" rel="noopener">Abrir / guardar</a><button data-a="del" class="del" hidden>Borrar</button><button data-a="next">Siguiente ›</button><button data-a="close">Cerrar ✕</button></div></div>
 <script src="app.js"></script></body></html>

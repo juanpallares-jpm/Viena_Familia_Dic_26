@@ -16,7 +16,10 @@
 
   const mine = LS.get("vienaMine", {}); // id -> token de borrado
   const albums = {}; // place -> [{id,by,t,local?}]
-  const sections = [...document.querySelectorAll(".fam")];
+  let sections = [...document.querySelectorAll(".fam")];
+  const mineP = LS.get("vienaMinePlaces", {}); // lugar añadido -> token de borrado
+  const extraBox = document.getElementById("extra");
+  const fmtWhen = (t) => { const d = new Date(t); return d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); };
 
   const imgUrl = (id) => `/api/photo/${encodeURIComponent(id)}?k=${encodeURIComponent(KEY)}`;
 
@@ -58,6 +61,7 @@
 
   async function loadAll() {
     try {
+      await loadPlaces();
       const { photos } = await api("/api/photos");
       for (const sec of sections) {
         const p = sec.dataset.place;
@@ -181,7 +185,7 @@
     if (e.key === "ArrowRight") { cur.i++; showLb(); }
   });
 
-  for (const sec of sections) {
+  function bindSection(sec) {
     const place = sec.dataset.place;
     const input = sec.querySelector('input[type="file"]');
     const btn = sec.querySelector(".up");
@@ -191,6 +195,79 @@
       if (files.length) upload(place, files, btn);
     });
   }
+  sections.forEach(bindSection);
+
+  // ---- Lugares descubiertos (añadidos por la familia) ----
+  function placeCard(pl) {
+    const art = document.createElement("article");
+    art.className = "card extra-card";
+    art.id = pl.id;
+    const head = document.createElement("div"); head.className = "head";
+    const no = document.createElement("span"); no.className = "no"; no.textContent = "★";
+    const hd = document.createElement("div");
+    const h2 = document.createElement("h2"); h2.textContent = pl.name;
+    const sub = document.createElement("div"); sub.className = "sub"; sub.textContent = "Añadido por " + pl.by + " · " + fmtWhen(pl.t);
+    hd.append(h2, sub); head.append(no, hd); art.append(head);
+    if (pl.note) { const pn = document.createElement("p"); pn.textContent = pl.note; art.append(pn); }
+    const sec = document.createElement("section");
+    sec.className = "fam"; sec.dataset.place = pl.id;
+    sec.innerHTML = '<div class="fam-h"><h3>Fotos de la familia <span class="fam-n" data-count></span></h3><label class="up"><input type="file" accept="image/*" multiple>＋ Subir fotos</label></div><div class="grid"></div><p class="empty"></p><p class="msg" hidden></p>';
+    sec.querySelector(".empty").textContent = "Todavía no hay fotos de " + pl.name + ".";
+    art.append(sec);
+    if (mineP[pl.id]) {
+      const del = document.createElement("button"); del.type = "button"; del.className = "delplace"; del.textContent = "Quitar este lugar";
+      del.addEventListener("click", async () => {
+        if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "¿Seguro? Pulsa otra vez"; setTimeout(() => { del.dataset.sure = ""; del.textContent = "Quitar este lugar"; }, 4000); return; }
+        try {
+          await api("/api/places?id=" + encodeURIComponent(pl.id), { method: "DELETE", headers: { "x-del": mineP[pl.id] } });
+          delete mineP[pl.id]; LS.set("vienaMinePlaces", mineP);
+          art.remove(); sections = sections.filter((x) => x !== sec); delete albums[pl.id]; known.delete(pl.id);
+        } catch (e) { msg(pl.id, e.message); del.dataset.sure = ""; del.textContent = "Quitar este lugar"; }
+      });
+      art.append(del);
+    }
+    return { art, sec };
+  }
+  const known = new Set();
+  async function loadPlaces() {
+    const { places } = await api("/api/places");
+    const ids = new Set(places.map((p) => p.id));
+    for (const pl of places) {
+      if (known.has(pl.id)) continue;
+      known.add(pl.id);
+      const { art, sec } = placeCard(pl);
+      extraBox.append(art);
+      sections.push(sec);
+      bindSection(sec);
+      render(pl.id);
+    }
+    for (const id of [...known]) if (!ids.has(id) && !(Date.now() - (justAdded[id] || 0) < 120000)) {
+      document.getElementById(id)?.remove(); known.delete(id); sections = sections.filter((x) => x.dataset.place !== id);
+    }
+    document.getElementById("extra-empty").hidden = known.size > 0;
+  }
+  const justAdded = {};
+  const addf = document.getElementById("addf");
+  addf.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = document.getElementById("np-name"), note = document.getElementById("np-note"), m = document.getElementById("np-msg"), b = addf.querySelector("button");
+    m.hidden = true;
+    if (!who.value.trim()) { m.textContent = "Escribe tu nombre arriba (en «El recorrido») antes de añadir un lugar."; m.hidden = false; who.focus(); return; }
+    if (!name.value.trim()) { name.focus(); return; }
+    b.disabled = true;
+    try {
+      const pl = await api("/api/places", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: name.value.trim(), note: note.value.trim(), by: who.value.trim(), me: LS.get("vienaSubId", "") }) });
+      mineP[pl.id] = pl.delToken; LS.set("vienaMinePlaces", mineP);
+      justAdded[pl.id] = Date.now();
+      known.add(pl.id);
+      const { art, sec } = placeCard(pl);
+      extraBox.append(art); sections.push(sec); bindSection(sec); render(pl.id);
+      document.getElementById("extra-empty").hidden = true;
+      name.value = ""; note.value = "";
+      art.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) { m.textContent = "No se pudo añadir: " + err.message; m.hidden = false; }
+    b.disabled = false;
+  });
 
   if (!KEY) {
     // Sin código: si el servidor no exige código, funciona igual; si lo exige, avisamos.
@@ -198,6 +275,7 @@
       if (r.status === 401) {
         document.getElementById("nokey").hidden = false;
         sections.forEach((s) => (s.hidden = true));
+        document.getElementById("descubiertos").hidden = true;
       } else loadAll();
     }).catch(() => {});
   } else loadAll();

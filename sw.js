@@ -15,8 +15,13 @@ self.addEventListener("push", (event) => {
       const d = await r.json();
       if (d && d.by) {
         const n = d.count || 1;
-        title = n > 1 ? `${d.by} ha subido ${n} fotos` : `${d.by} ha subido una foto`;
-        body = d.name ? `${d.name} · Toca para verlas` : "Toca para verlas";
+        if (d.kind === "place") {
+          title = `${d.by} ha añadido un lugar nuevo`;
+          body = `${d.name} · Toca para verlo`;
+        } else {
+          title = n > 1 ? `${d.by} ha subido ${n} fotos` : `${d.by} ha subido una foto`;
+          body = d.name ? `${d.name} · Toca para verlas` : "Toca para verlas";
+        }
         place = d.place || "";
       }
     } catch {}
