@@ -85,13 +85,45 @@
         const server = photos[p] || [];
         // conserva las recién subidas que la lista todavía no muestra (KV tarda unos segundos)
         const extra = (albums[p] || []).filter((x) => !x.pending && !server.some((s) => s.id === x.id) && Date.now() - x.t < 120000);
-        albums[p] = [...server, ...extra, ...pend];
+        albums[p] = [...server, ...extra].sort((a, b) => whenOf(a) - whenOf(b)).concat(pend);
         render(p);
       }
+      orderPlaces();
     } catch (e) {
       sections.forEach((s) => msg(s.dataset.place, e.message === "Código familiar incorrecto" ? "El enlace no es correcto: pide el enlace completo." : "No se han podido cargar las fotos. Revisa la conexión."));
     }
   }
+
+  // Fecha en que se hizo la foto (EXIF DateTimeOriginal); null si no la tiene.
+  async function photoDate(file) {
+    try {
+      const v = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+      if (v.getUint16(0) !== 0xffd8) return null;
+      let o = 2;
+      while (o + 4 < v.byteLength) {
+        const mk = v.getUint16(o), len = v.getUint16(o + 2);
+        if (mk === 0xffe1 && v.getUint32(o + 4) === 0x45786966) {
+          const t = o + 10, le = v.getUint16(t) === 0x4949;
+          const u16 = (x) => v.getUint16(t + x, le), u32 = (x) => v.getUint32(t + x, le);
+          const str = (x, n) => { let r = ""; for (let i = 0; i < n; i++) { const c = v.getUint8(t + x + i); if (!c) break; r += String.fromCharCode(c); } return r; };
+          const find = (ifd, tag) => { const n = u16(ifd); for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === tag) return e; } return -1; };
+          const ifd0 = u32(4);
+          let txt = "";
+          const ex = find(ifd0, 0x8769);
+          if (ex >= 0) { const e2 = find(u32(ex + 8), 0x9003); if (e2 >= 0) txt = str(u32(e2 + 8), 19); }
+          if (!txt) { const e3 = find(ifd0, 0x0132); if (e3 >= 0) txt = str(u32(e3 + 8), 19); }
+          const m = txt.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+          if (!m) return null;
+          const d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+          return d > 946684800000 && d < Date.now() + 864e5 ? d : null;
+        }
+        if ((mk & 0xff00) !== 0xff00) break;
+        o += 2 + len;
+      }
+    } catch {}
+    return null;
+  }
+  const whenOf = (ph) => ph.taken || ph.t;
 
   // Reduce la foto en el propio teléfono (máx. 1600 px) para que suba rápido.
   async function shrink(file) {
@@ -128,15 +160,17 @@
       albums[place].push(temp);
       render(place);
       try {
+        const taken = await photoDate(file);
         const blob = await shrink(file);
         const r = await api(`/api/photos?place=${place}`, {
           method: "POST",
-          headers: { "content-type": "image/jpeg", "x-name": encodeURIComponent(who.value.trim()) },
+          headers: { "content-type": "image/jpeg", "x-name": encodeURIComponent(who.value.trim()), ...(taken ? { "x-taken": String(taken) } : {}) },
           body: blob,
         });
         mine[r.id] = r.delToken;
         LS.set("vienaMine", mine);
-        Object.assign(temp, { id: r.id, by: r.by, t: r.t, pending: false, local: URL.createObjectURL(blob) });
+        Object.assign(temp, { id: r.id, by: r.by, t: r.t, taken: r.taken, pending: false, local: URL.createObjectURL(blob) });
+        albums[place].sort((a, b) => (a.pending - b.pending) || (whenOf(a) - whenOf(b)));
       } catch (e) {
         fails++;
         const L = albums[place], j = L.indexOf(temp);
@@ -146,6 +180,7 @@
       render(place);
     }
     btn.removeAttribute("aria-busy");
+    orderPlaces();
     const ok = files.length - fails;
     if (ok > 0) {
       api("/api/notify", {
@@ -167,7 +202,7 @@
     cur.i = (cur.i + list.length) % list.length;
     const ph = list[cur.i];
     lbImg.src = ph.local || imgUrl(ph.id);
-    const d = new Date(ph.t);
+    const d = new Date(whenOf(ph));
     lbTxt.textContent = `${ph.by} · ${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · ${cur.i + 1}/${list.length}`;
     lb.querySelector('[data-a="open"]').href = imgUrl(ph.id);
     lb.querySelector('[data-a="del"]').hidden = !mine[ph.id];
@@ -288,6 +323,13 @@
     document.getElementById("extra-empty").hidden = known.size > 0;
   }
   const justAdded = {};
+  // Ordena los lugares descubiertos por la fecha de su primera foto (o la de alta si aún no tiene)
+  function orderPlaces() {
+    const cards = [...extraBox.children];
+    const key = (el) => { const L = (albums[el.id] || []).filter((x) => !x.pending); return L.length ? Math.min(...L.map(whenOf)) : (placeData[el.id]?.t || 0); };
+    const sorted = [...cards].sort((a, b) => key(a) - key(b));
+    if (sorted.some((el, i) => el !== cards[i])) sorted.forEach((el) => extraBox.append(el));
+  }
   const addf = document.getElementById("addf");
   addf.addEventListener("submit", async (e) => {
     e.preventDefault();
