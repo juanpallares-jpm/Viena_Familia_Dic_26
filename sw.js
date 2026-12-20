@@ -25,6 +25,17 @@ self.addEventListener("push", (event) => {
         place = d.place || "";
       }
     } catch {}
+    // Globo en el icono: fotos que este móvil aún no ha visto
+    try {
+      const [ph, c] = await Promise.all([
+        fetch("/api/photos?k=" + encodeURIComponent(KEY), { cache: "no-store" }).then((r) => r.json()),
+        caches.open("viena-meta").then((cc) => cc.match("/__seen")).then((r) => (r ? r.json() : [])),
+      ]);
+      const seenSet = new Set(c);
+      let n = 0;
+      for (const L of Object.values(ph.photos || {})) for (const x of L) if (!seenSet.has(x.id.slice(x.id.indexOf(".") + 1).split("-")[0])) n++;
+      if (self.navigator.setAppBadge) { if (n) await self.navigator.setAppBadge(n); else await self.navigator.clearAppBadge(); }
+    } catch {}
     await self.registration.showNotification(title, {
       body,
       icon: "/icon-192.png",

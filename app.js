@@ -18,6 +18,32 @@
 
   const mine = LS.get("vienaMine", {}); // id -> token de borrado
   const albums = {}; // place -> [{id,by,t,local?}]
+  // ---- Fotos vistas por este móvil (para destacar las nuevas) ----
+  const seenKey = (id) => id.slice(id.indexOf(".") + 1).split("-")[0]; // hora de subida: no cambia al mover o mejorar
+  const seen = new Set(LS.get("vienaSeen", []));
+  let seenTimer;
+  function saveSeen() {
+    clearTimeout(seenTimer);
+    seenTimer = setTimeout(() => {
+      LS.set("vienaSeen", [...seen]);
+      try { caches.open("viena-meta").then((c) => c.put("/__seen", new Response(JSON.stringify([...seen])))); } catch {}
+      updateNew();
+    }, 300);
+  }
+  const isNew = (ph) => !ph.pending && !seen.has(seenKey(ph.id));
+  function markSeen(ph) { if (ph && !ph.pending && !seen.has(seenKey(ph.id))) { seen.add(seenKey(ph.id)); saveSeen(); document.querySelectorAll('.th[data-k="' + seenKey(ph.id) + '"]').forEach((el) => el.classList.remove("new")); } }
+  function updateNew() {
+    let total = 0;
+    for (const [place, L] of Object.entries(albums)) {
+      const n = L.filter(isNew).length; total += n;
+      const sec = document.querySelector('.fam[data-place="' + place + '"]');
+      const tag = sec && sec.querySelector(".newtag");
+      if (tag) { tag.textContent = n ? n + (n > 1 ? " nuevas" : " nueva") : ""; tag.hidden = !n; }
+    }
+    const bar = document.getElementById("newbar");
+    if (bar) { bar.hidden = !total; bar.textContent = "🆕 " + total + (total > 1 ? " fotos nuevas · Verlas" : " foto nueva · Verla"); }
+    try { if (total && navigator.setAppBadge) navigator.setAppBadge(total); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch {}
+  }
   let sections = [...document.querySelectorAll(".fam")];
   const mineP = LS.get("vienaMinePlaces", {}); // lugar añadido -> token de borrado
   const formSec = document.getElementById("descubiertos");
@@ -50,7 +76,8 @@
     grid.textContent = "";
     list.forEach((ph, i) => {
       const b = document.createElement("button");
-      b.className = "th" + (ph.pending ? " pending" : "");
+      b.className = "th" + (ph.pending ? " pending" : "") + (isNew(ph) ? " new" : "");
+      if (!ph.pending) b.dataset.k = seenKey(ph.id);
       b.setAttribute("aria-label", `Foto de ${ph.by}`);
       const im = document.createElement("img");
       im.loading = "lazy";
@@ -64,6 +91,7 @@
     });
     sec.querySelector(".empty").hidden = list.length > 0;
     sec.querySelector("[data-count]").textContent = list.length ? `· ${list.length}` : "";
+    if (!sec.querySelector(".newtag")) { const t = document.createElement("span"); t.className = "newtag"; t.hidden = true; sec.querySelector(".fam-h h3").append(t); }
     if (placeData[place]) showCover(place);
     let sb = sec.querySelector(".slides");
     const shown = list.filter((x) => !x.pending).length;
@@ -143,7 +171,12 @@
         albums[p] = [...server, ...extra].sort((a, b) => whenOf(a) - whenOf(b)).concat(pend);
         render(p);
       }
+      if (!LS.get("vienaSeenInit", false)) {
+        for (const L of Object.values(albums)) for (const ph of L) if (!ph.pending) seen.add(seenKey(ph.id));
+        LS.set("vienaSeenInit", true); saveSeen();
+      }
       orderPlaces();
+      updateNew();
     } catch (e) {
       sections.forEach((s) => msg(s.dataset.place, e.message === "Código familiar incorrecto" ? "El enlace no es correcto: pide el enlace completo." : "No se han podido cargar las fotos. Revisa la conexión."));
     }
@@ -273,6 +306,7 @@
         });
         mine[r.id] = r.delToken;
         LS.set("vienaMine", mine);
+        seen.add(seenKey(r.id)); saveSeen();
         Object.assign(temp, { id: r.id, by: r.by, t: r.t, taken: r.taken, enh: wasEnh ? 1 : 0, pending: false, local: URL.createObjectURL(blob) });
         albums[place].sort((a, b) => (a.pending - b.pending) || (whenOf(a) - whenOf(b)));
       } catch (e) {
@@ -305,6 +339,7 @@
     if (!list.length) return closeLb();
     cur.i = (cur.i + list.length) % list.length;
     const ph = list[cur.i];
+    markSeen(ph);
     lbImg.src = ph.local || imgUrl(ph.id);
     const d = new Date(whenOf(ph));
     lbTxt.textContent = `${ph.by} · ${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · ${cur.i + 1}/${list.length}`;
@@ -525,12 +560,13 @@
   function allPhotos(only) {
     const out = [];
     for (const card of formSec.parentNode.querySelectorAll(":scope > article.card")) {
-      if (only && card.id !== only) continue;
-      for (const ph of (albums[card.id] || []).filter((x) => !x.pending)) out.push({ ...ph, place: card.id, pname: placeTitle(card.id) });
+      if (typeof only === "string" && card.id !== only) continue;
+      for (const ph of (albums[card.id] || []).filter((x) => !x.pending)) if (typeof only !== "function" || only(ph)) out.push({ ...ph, place: card.id, pname: placeTitle(card.id) });
     }
     return out;
   }
   function loadNear(i) {
+    if (slides[i]) markSeen(slides[i].ph);
     for (let j = i - 2; j <= i + 2; j++) {
       const sl = slides[j]; if (!sl) continue;
       const im = sl.el.querySelector("img");
@@ -554,7 +590,7 @@
     updPos();
   }
   function openAll(only) {
-    slides = allPhotos(typeof only === "string" ? only : null).map((ph, i) => {
+    slides = allPhotos(typeof only === "string" || typeof only === "function" ? only : null).map((ph, i) => {
       const el = document.createElement("figure"); el.className = "ss-slide";
       const im = document.createElement("img"); im.alt = ph.pname; im.decoding = "async";
       const cap = document.createElement("figcaption");
@@ -591,7 +627,8 @@
     clearTimeout(st);
     st = setTimeout(() => { const i = Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))); if (i !== ssIdx) { ssIdx = i; updPos(); } loadNear(ssIdx); }, 60);
   }, { passive: true });
-  document.querySelectorAll("[data-seeall]").forEach((b) => b.addEventListener("click", openAll));
+  document.querySelectorAll("[data-seeall]").forEach((b) => b.addEventListener("click", () => openAll()));
+  document.getElementById("newbar").addEventListener("click", () => openAll(isNew));
   document.getElementById("ss-close").addEventListener("click", closeAll);
   document.getElementById("ss-prev").addEventListener("click", () => go(ssIdx - 1));
   document.getElementById("ss-next").addEventListener("click", () => go(ssIdx + 1));
