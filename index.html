@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3ed;color:#1e2932;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 .hero{padding:38px 22px 30px;background:linear-gradient(145deg,#132e48,#24526a 60%,#9b3541);color:white}
-.kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;opacity:.85}h1{font-size:clamp(36px,10vw,56px);line-height:1;margin:12px 0}.family-name{font-size:.44em;letter-spacing:-.02em;display:inline-block;white-space:nowrap;max-width:100%;}
+.kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;opacity:.85}h1{font-size:clamp(36px,10vw,56px);line-height:1;margin:12px 0}.family-name{font-size:.44em;letter-spacing:-.02em;display:inline-block;max-width:100%;}
 .hero p{max-width:640px;color:#f5eade}
 .pill{display:inline-block;border:1px solid #ffffff66;border-radius:22px;padding:5px 10px;font-size:12px;margin:6px 5px 0 0}
 nav{position:sticky;top:0;background:white;z-index:3;display:flex;gap:7px;overflow:auto;padding:10px;box-shadow:0 2px 9px #0001}nav a{white-space:nowrap;background:#f1ece4;color:#26394a;text-decoration:none;padding:7px 10px;border-radius:18px;font-size:12px;font-weight:700}
@@ -48,15 +48,38 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 .extra-card .no{background:#c69a54}
 .delplace{margin-top:12px;background:none;border:0;color:#8e2635;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
 .extra-card .heroimg{margin-bottom:10px}
+.seeall{background:#132e48;color:#fff;border:0;border-radius:22px;padding:11px 18px;font:inherit;font-weight:700;font-size:15px;min-height:44px;cursor:pointer}
+.fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 18px #0004}
+.ss{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
+.ss[hidden]{display:none}
+.ss-top,.ss-bot{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.ss-bot{flex-wrap:wrap;padding-bottom:max(12px,env(safe-area-inset-bottom));padding-top:10px}
+.ss-sp{flex:1}.ss-top span{font-size:14px;color:#ddd}
+.ss button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:20px;padding:9px 14px;font:inherit;font-weight:600;font-size:14px;min-height:44px;cursor:pointer}
+.ss button.on{background:#c69a54;border-color:#c69a54;color:#1e2932}
+.ss .ss-dl{background:#a52a38;border-color:#a52a38}.ss .ss-dl:disabled{opacity:.5}
+.ss-bot p{width:100%;margin:0;font-size:13px;color:#ccc}.ss-bot p:empty{display:none}
+.ss-track{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.ss-track::-webkit-scrollbar{display:none}
+.ss-slide{flex:0 0 100%;min-width:0;margin:0;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:0 6px}
+.ss-slide img{max-width:100%;max-height:calc(100% - 70px);object-fit:contain;border-radius:6px;background:#111}
+.ss-slide figcaption{text-align:center;margin-top:10px;font-size:14px;line-height:1.35}.ss-slide figcaption b{display:block;font-size:16px}
+.ss-slide .chk{position:absolute;top:10px;right:16px;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#0006;display:none;align-items:center;justify-content:center;font-size:20px}
+.ss.selmode .ss-slide .chk{display:flex}.ss-slide.sel .chk{background:#c69a54;border-color:#c69a54;color:#1e2932}
+.ss-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:26px!important;padding:6px 14px!important}
+.ss-prev{left:8px}.ss-next{right:8px}
+@media (hover:none){.ss-nav{display:none}}
 </style></head><body>
-<header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">20–22 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
+<header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">19–22 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
 <nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a><a href="#descubiertos">Descubiertos</a></nav>
-<main><div class="nokey" id="nokey" hidden>Para ver y subir fotos abre la guía con el enlace completo que te ha enviado la familia.</div><section class="intro" id="ruta"><div class="tag">El recorrido</div><h2>Tres días, diez lugares y sin prisas</h2>
+<main><div class="nokey" id="nokey" hidden>Para ver y subir fotos abre la guía con el enlace completo que te ha enviado la familia.</div><section class="intro" id="ruta"><div class="tag">El recorrido</div><h2>Cuatro días, diez lugares y sin prisas</h2>
+<div class="day"><b>SÁBADO 19 · Llegada a Viena</b><br>Llegada, instalarse y primer paseo sin plan</div>
 <div class="day"><b>DOMINGO 20 · Mercadillos</b><br>16:00 Rathausplatz · 18:00 Maria-Theresien-Platz</div>
 <div class="day"><b>LUNES 21 · Palacios y gastronomía</b><br>09:00 Schönbrunn · 12:30 Naschmarkt · 14:15 Karlskirche · 15:45 Belvedere</div>
 <div class="day"><b>MARTES 22 · Viena imperial y diferente</b><br>09:30 Hundertwasserhaus · 11:00 Hofburg · 15:15 Ópera · 17:00 Prater</div>
 <p class="tip"><b>Consejo:</b> en diciembre anochece pronto. Reserva la luz del día para palacios y fachadas; deja mercadillos y noria para el atardecer.</p><div class="namebox"><label for="who">Tu nombre para las fotos</label><input id="who" autocomplete="given-name" placeholder="Ej.: Ana" maxlength="40"></div>
 <div class="notif" id="notif"><b>Avisos de fotos nuevas</b><p id="notif-txt">Recibe una notificación en el móvil cuando alguien de la familia suba fotos.</p><div id="notif-act"><button id="notif-on" type="button">Activar avisos</button></div></div>
+<p><button type="button" class="seeall" data-seeall>▶ Ver todas las fotos</button></p>
 <p class="sub">Cada lugar tiene su álbum: pulsa «Subir fotos» y elige de la galería o haz una con la cámara.</p></section>
 
     <article class="card" id="rathausplatz">
@@ -215,6 +238,12 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <label for="np-note">Comentario (opcional)</label><textarea id="np-note" maxlength="300" rows="2" placeholder="Qué tal estuvo, qué probasteis…"></textarea>
 <button class="up" type="submit">＋ Añadir lugar</button><p class="msg" id="np-msg" hidden></p></form>
 <p class="empty" id="extra-empty">Todavía no habéis añadido ningún lugar.</p></section>
-</main><footer>Guía de Viena · comparte el enlace completo solo con la familia.</footer><div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><p></p>
+</main><button type="button" class="seeall fab" data-seeall hidden>▶ Ver todo</button><footer>Guía de Viena · comparte el enlace completo solo con la familia.</footer><div class="ss" id="ss" role="dialog" aria-modal="true" aria-label="Todas las fotos" hidden>
+<div class="ss-top"><span id="ss-pos"></span><span class="ss-sp"></span><button type="button" id="ss-sel">Seleccionar</button><button type="button" id="ss-close" aria-label="Cerrar">✕</button></div>
+<div class="ss-track" id="ss-track"></div>
+<button type="button" class="ss-nav ss-prev" id="ss-prev" aria-label="Anterior">‹</button><button type="button" class="ss-nav ss-next" id="ss-next" aria-label="Siguiente">›</button>
+<div class="ss-bot" id="ss-bot" hidden><button type="button" id="ss-all">Seleccionar todas</button><button type="button" id="ss-dl" class="ss-dl" disabled>Guardar (0)</button><p id="ss-msg"></p></div>
+</div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><p></p>
 <div class="lb-b"><button data-a="prev">‹ Anterior</button><a data-a="open" target="_blank" rel="noopener">Abrir / guardar</a><button data-a="cover" hidden>Poner de portada</button><button data-a="del" class="del" hidden>Borrar</button><button data-a="next">Siguiente ›</button><button data-a="close">Cerrar ✕</button></div></div>
 <script src="app.js"></script></body></html>

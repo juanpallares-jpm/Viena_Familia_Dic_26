@@ -380,6 +380,116 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !lb.classList.contains("on")) loadAll(); });
   setInterval(() => { if (!document.hidden && !lb.classList.contains("on")) loadAll(); }, 60000);
 
+  // ---- Ver todo: todas las fotos a pantalla completa, en orden de visita ----
+  const ss = document.getElementById("ss"), track = document.getElementById("ss-track");
+  const ssPos = document.getElementById("ss-pos"), ssSel = document.getElementById("ss-sel");
+  const ssBot = document.getElementById("ss-bot"), ssDl = document.getElementById("ss-dl"), ssAll = document.getElementById("ss-all"), ssMsg = document.getElementById("ss-msg");
+  let slides = [], ssIdx = 0, selMode = false;
+  const chosen = new Map(); // id -> Promise<File>
+  const placeTitle = (id) => document.querySelector("#" + CSS.escape(id) + " h2")?.textContent || "";
+  function allPhotos() {
+    const out = [];
+    for (const card of formSec.parentNode.querySelectorAll(":scope > article.card")) {
+      for (const ph of (albums[card.id] || []).filter((x) => !x.pending)) out.push({ ...ph, place: card.id, pname: placeTitle(card.id) });
+    }
+    return out;
+  }
+  function loadNear(i) {
+    for (let j = i - 2; j <= i + 2; j++) {
+      const sl = slides[j]; if (!sl) continue;
+      const im = sl.el.querySelector("img");
+      if (!im.getAttribute("src")) im.src = sl.ph.local || imgUrl(sl.ph.id);
+    }
+  }
+  function updPos() {
+    ssPos.textContent = slides.length ? (ssIdx + 1) + " / " + slides.length : "Todavía no hay fotos";
+    ssDl.textContent = "Guardar (" + chosen.size + ")";
+    ssDl.disabled = chosen.size === 0;
+  }
+  function fileFor(ph, n) {
+    const slug = (ph.pname || "viena").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+    return fetch(ph.local || imgUrl(ph.id)).then((r) => { if (!r.ok) throw new Error("No se pudo descargar una foto"); return r.blob(); })
+      .then((b) => new File([b], "viena-" + slug + "-" + n + ".jpg", { type: b.type || "image/jpeg" }));
+  }
+  function toggleSel(i) {
+    const sl = slides[i]; if (!sl) return;
+    if (chosen.has(sl.ph.id)) { chosen.delete(sl.ph.id); sl.el.classList.remove("sel"); }
+    else { const p = fileFor(sl.ph, i + 1); p.catch(() => {}); chosen.set(sl.ph.id, p); sl.el.classList.add("sel"); }
+    updPos();
+  }
+  function openAll() {
+    slides = allPhotos().map((ph, i) => {
+      const el = document.createElement("figure"); el.className = "ss-slide";
+      const im = document.createElement("img"); im.alt = ph.pname; im.decoding = "async";
+      const cap = document.createElement("figcaption");
+      const b = document.createElement("b"); b.textContent = ph.pname;
+      const d = new Date(whenOf(ph));
+      cap.append(b, document.createTextNode(ph.by + " · " + d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }) + ", " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })));
+      const chk = document.createElement("span"); chk.className = "chk"; chk.textContent = "✓";
+      el.append(chk, im, cap);
+      if (chosen.has(ph.id)) el.classList.add("sel");
+      el.addEventListener("click", () => { if (selMode) toggleSel(i); });
+      return { el, ph };
+    });
+    for (const id of [...chosen.keys()]) if (!slides.some((s) => s.ph.id === id)) chosen.delete(id);
+    track.replaceChildren(...slides.map((s) => s.el));
+    ssIdx = 0; ss.hidden = false; document.body.style.overflow = "hidden";
+    track.scrollLeft = 0; loadNear(0); updPos(); ssMsg.textContent = "";
+  }
+  function closeAll() { ss.hidden = true; document.body.style.overflow = ""; track.replaceChildren(); }
+  function go(i) { i = Math.max(0, Math.min(slides.length - 1, i)); track.scrollTo({ left: i * track.clientWidth, behavior: "smooth" }); }
+  let st;
+  track.addEventListener("scroll", () => {
+    clearTimeout(st);
+    st = setTimeout(() => { const i = Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / track.clientWidth))); if (i !== ssIdx) { ssIdx = i; updPos(); } loadNear(ssIdx); }, 60);
+  }, { passive: true });
+  document.querySelectorAll("[data-seeall]").forEach((b) => b.addEventListener("click", openAll));
+  document.getElementById("ss-close").addEventListener("click", closeAll);
+  document.getElementById("ss-prev").addEventListener("click", () => go(ssIdx - 1));
+  document.getElementById("ss-next").addEventListener("click", () => go(ssIdx + 1));
+  addEventListener("keydown", (e) => {
+    if (ss.hidden) return;
+    if (e.key === "Escape") closeAll();
+    if (e.key === "ArrowLeft") go(ssIdx - 1);
+    if (e.key === "ArrowRight") go(ssIdx + 1);
+  });
+  ssSel.addEventListener("click", () => {
+    selMode = !selMode;
+    ss.classList.toggle("selmode", selMode); ssSel.classList.toggle("on", selMode);
+    ssSel.textContent = selMode ? "Listo" : "Seleccionar";
+    ssBot.hidden = !selMode; ssMsg.textContent = selMode ? "Toca las fotos que quieras guardar." : "";
+  });
+  ssAll.addEventListener("click", () => {
+    const all = slides.every((s) => chosen.has(s.ph.id));
+    slides.forEach((s, i) => { if (all === chosen.has(s.ph.id)) toggleSel(i); });
+  });
+  ssDl.addEventListener("click", async () => {
+    if (!chosen.size) return;
+    ssDl.disabled = true; ssMsg.textContent = "Preparando " + chosen.size + (chosen.size > 1 ? " fotos…" : " foto…");
+    let files;
+    try { files = await Promise.all([...chosen.values()]); }
+    catch (e) { ssMsg.textContent = e.message + ". Revisa la conexión y vuelve a intentarlo."; ssDl.disabled = false; return; }
+    try {
+      if (navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files });
+        ssMsg.textContent = "Listo. En iPhone elige «Guardar imágenes» para pasarlas a Fotos.";
+      } else {
+        files.forEach((f, i) => setTimeout(() => {
+          const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name;
+          document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        }, i * 400));
+        ssMsg.textContent = "Descargando " + files.length + (files.length > 1 ? " fotos." : " foto.");
+      }
+    } catch (e) {
+      if (e.name === "AbortError") ssMsg.textContent = "";
+      else ssMsg.textContent = "Las fotos ya están preparadas: pulsa «Guardar» otra vez.";
+    }
+    ssDl.disabled = false;
+  });
+  // Botón flotante «Ver todo» visible cuando ya hay fotos
+  const fab = document.querySelector(".fab");
+  setInterval(() => { fab.hidden = !Object.values(albums).some((L) => L.some((x) => !x.pending)); }, 2000);
+
   // ---- Avisos en el móvil (Web Push) ----
   const VAPID = "BBbrzN5qM844SKd8pdvle41p7y-jjfQIYIZUmvgPOj2K8FHK_2VJKkf9P0M80tGpUYVI9y1d_8tZhgqgfzTS0RI";
   const nTxt = document.getElementById("notif-txt"), nAct = document.getElementById("notif-act");
