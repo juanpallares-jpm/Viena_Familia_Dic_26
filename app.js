@@ -129,8 +129,9 @@
       const { photos } = await api("/api/photos");
       // Si una foto se mejoró desde otro móvil cambia de id: conserva aquí el permiso para borrarla
       const pre = (id) => id.slice(0, id.lastIndexOf("-"));
+      const suf = (id) => id.slice(id.indexOf("."));
       for (const L of Object.values(photos)) for (const ph of L) if (!mine[ph.id]) {
-        const old = Object.keys(mine).find((k) => k !== ph.id && pre(k) === pre(ph.id));
+        const old = Object.keys(mine).find((k) => k !== ph.id && (pre(k) === pre(ph.id) || suf(k) === suf(ph.id)));
         if (old) { mine[ph.id] = mine[old]; delete mine[old]; LS.set("vienaMine", mine); }
       }
       for (const sec of sections) {
@@ -309,6 +310,7 @@
     lbTxt.textContent = `${ph.by} · ${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })} ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · ${cur.i + 1}/${list.length}`;
     lb.querySelector('[data-a="open"]').href = imgUrl(ph.id);
     lb.querySelector('[data-a="del"]').hidden = !mine[ph.id];
+    lb.querySelector(".mv").hidden = true;
     const cb = lb.querySelector('[data-a="cover"]');
     cb.hidden = !placeData[cur.place];
     const isCov = coverOf(cur.place) === ph;
@@ -321,6 +323,39 @@
     if (e.target === lb || a === "close") return closeLb();
     if (a === "prev") { cur.i--; showLb(); }
     if (a === "next") { cur.i++; showLb(); }
+    if (a === "move") {
+      const box = lb.querySelector(".mv");
+      if (!box.hidden) { box.hidden = true; return; }
+      box.textContent = "";
+      const t = document.createElement("p"); t.textContent = "¿A qué lugar la movemos?"; box.append(t);
+      for (const card of formSec.parentNode.querySelectorAll(":scope > article.card")) {
+        if (card.id === cur.place) continue;
+        const b = document.createElement("button"); b.type = "button"; b.dataset.to = card.id;
+        b.textContent = card.querySelector("h2")?.textContent || card.id; box.append(b);
+      }
+      box.hidden = false;
+      return;
+    }
+    const toBtn = e.target.closest("[data-to]");
+    if (toBtn) {
+      const pid = cur.place, to = toBtn.dataset.to;
+      const ph = albums[pid].filter((x) => !x.pending)[cur.i];
+      const box = lb.querySelector(".mv");
+      box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try {
+        const r = await api("/api/photo/" + encodeURIComponent(ph.id) + "/move?to=" + encodeURIComponent(to), { method: "POST" });
+        if (mine[ph.id]) { mine[r.id] = mine[ph.id]; delete mine[ph.id]; LS.set("vienaMine", mine); }
+        if (placeData[pid] && placeData[pid].cover === ph.id) placeData[pid].cover = "";
+        albums[pid].splice(albums[pid].indexOf(ph), 1);
+        (albums[to] ||= []).push(Object.assign(ph, { id: r.id }));
+        albums[to].sort((x, y) => (x.pending - y.pending) || (whenOf(x) - whenOf(y)));
+        render(pid); render(to); orderPlaces();
+        lbTxt.textContent = "Movida a " + toBtn.textContent + ".";
+        box.hidden = true;
+        setTimeout(showLb, 1200);
+      } catch (err) { lbTxt.textContent = err.message; box.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
+      return;
+    }
     if (a === "cover") {
       const pid = cur.place;
       const ph = albums[pid].filter((x) => !x.pending)[cur.i];
