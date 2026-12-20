@@ -10,6 +10,8 @@
   let KEY = url.searchParams.get("k") || LS.get("vienaKey", "");
   if (url.searchParams.get("k")) LS.set("vienaKey", KEY);
 
+  if (url.searchParams.get("admin")) LS.set("vienaAdmin", url.searchParams.get("admin"));
+  const ADMIN = LS.get("vienaAdmin", "");
   const who = document.getElementById("who");
   who.value = LS.get("vienaName", "");
   who.addEventListener("change", () => LS.set("vienaName", who.value.trim()));
@@ -63,6 +65,41 @@
     sec.querySelector(".empty").hidden = list.length > 0;
     sec.querySelector("[data-count]").textContent = list.length ? `· ${list.length}` : "";
     if (placeData[place]) showCover(place);
+    let ib = sec.querySelector(".improve");
+    const todo = list.filter((x) => !x.pending && !x.enh && (mine[x.id] || ADMIN));
+    if (!ib && todo.length) {
+      ib = document.createElement("button"); ib.type = "button"; ib.className = "improve";
+      ib.addEventListener("click", () => improveAll(place, ib));
+      sec.querySelector(".fam-h").append(ib);
+    }
+    if (ib && !ib.dataset.busy) { ib.hidden = !todo.length; ib.textContent = "✨ Mejorar " + todo.length + (todo.length > 1 ? " fotos" : " foto"); }
+  }
+  async function improveAll(place, ib) {
+    const todo = (albums[place] || []).filter((x) => !x.pending && !x.enh && (mine[x.id] || ADMIN));
+    if (!todo.length) return;
+    ib.dataset.busy = "1"; ib.disabled = true; msg(place, "");
+    let done = 0, fails = 0;
+    for (const ph of todo) {
+      ib.textContent = "Mejorando " + (done + fails + 1) + " de " + todo.length + "…";
+      try {
+        const blob0 = await fetch(imgUrl(ph.id)).then((r) => { if (!r.ok) throw new Error("descarga"); return r.blob(); });
+        const bmp = await createImageBitmap(blob0);
+        const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+        const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
+        enhance(ctx, c.width, c.height);
+        const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+        const tok = mine[ph.id] || ADMIN;
+        const r = await api("/api/photo/" + encodeURIComponent(ph.id) + "/replace", { method: "POST", headers: { "content-type": "image/jpeg", "x-del": tok }, body: blob });
+        if (mine[ph.id]) { mine[r.id] = mine[ph.id]; delete mine[ph.id]; LS.set("vienaMine", mine); }
+        if (placeData[place] && placeData[place].cover === ph.id) placeData[place].cover = r.id;
+        Object.assign(ph, { id: r.id, enh: 1, local: URL.createObjectURL(blob) });
+        done++;
+      } catch (e) { fails++; }
+      render(place);
+    }
+    delete ib.dataset.busy; ib.disabled = false; render(place);
+    msg(place, fails ? "Se mejoraron " + done + "; " + fails + " no se pudieron mejorar." : "");
+    if (!fails) { ib.hidden = true; }
   }
 
   function msg(place, text) {
@@ -82,6 +119,12 @@
     try {
       await loadPlaces();
       const { photos } = await api("/api/photos");
+      // Si una foto se mejoró desde otro móvil cambia de id: conserva aquí el permiso para borrarla
+      const pre = (id) => id.slice(0, id.lastIndexOf("-"));
+      for (const L of Object.values(photos)) for (const ph of L) if (!mine[ph.id]) {
+        const old = Object.keys(mine).find((k) => k !== ph.id && pre(k) === pre(ph.id));
+        if (old) { mine[ph.id] = mine[old]; delete mine[old]; LS.set("vienaMine", mine); }
+      }
       for (const sec of sections) {
         const p = sec.dataset.place;
         const pend = (albums[p] || []).filter((x) => x.pending);
@@ -213,14 +256,15 @@
       try {
         const taken = await photoDate(file);
         const blob = await shrink(file);
+        const wasEnh = enhanceOn();
         const r = await api(`/api/photos?place=${place}`, {
           method: "POST",
-          headers: { "content-type": "image/jpeg", "x-name": encodeURIComponent(who.value.trim()), ...(taken ? { "x-taken": String(taken) } : {}) },
+          headers: { "content-type": "image/jpeg", "x-name": encodeURIComponent(who.value.trim()), ...(taken ? { "x-taken": String(taken) } : {}), ...(wasEnh ? { "x-enh": "1" } : {}) },
           body: blob,
         });
         mine[r.id] = r.delToken;
         LS.set("vienaMine", mine);
-        Object.assign(temp, { id: r.id, by: r.by, t: r.t, taken: r.taken, pending: false, local: URL.createObjectURL(blob) });
+        Object.assign(temp, { id: r.id, by: r.by, t: r.t, taken: r.taken, enh: wasEnh ? 1 : 0, pending: false, local: URL.createObjectURL(blob) });
         albums[place].sort((a, b) => (a.pending - b.pending) || (whenOf(a) - whenOf(b)));
       } catch (e) {
         fails++;
