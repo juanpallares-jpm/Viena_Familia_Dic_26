@@ -31,9 +31,15 @@
     }, 300);
   }
   const isNew = (ph) => !ph.pending && !seen.has(seenKey(ph.id));
-  function markSeen(ph) { if (ph && !ph.pending && !seen.has(seenKey(ph.id))) { seen.add(seenKey(ph.id)); saveSeen(); document.querySelectorAll('.th[data-k="' + seenKey(ph.id) + '"]').forEach((el) => el.classList.remove("new")); } }
+  function markSeen(ph) {
+    if (!ph || ph.pending) return;
+    const k = seenKey(ph.id);
+    if (!seen.has(k)) { seen.add(k); saveSeen(); }
+    document.querySelectorAll('.th[data-k="' + k + '"]').forEach((el) => el.classList.remove("new"));
+  }
   function updateNew() {
     let total = 0;
+    document.querySelectorAll(".th[data-k]").forEach((el) => el.classList.toggle("new", !seen.has(el.dataset.k)));
     for (const [place, L] of Object.entries(albums)) {
       const n = L.filter(isNew).length; total += n;
       const sec = document.querySelector('.fam[data-place="' + place + '"]');
@@ -155,6 +161,10 @@
     try {
       await loadPlaces();
       const { photos } = await api("/api/photos");
+      if (!LS.get("vienaSeenInit", false)) {
+        for (const L of Object.values(photos)) for (const ph of L) seen.add(seenKey(ph.id));
+        LS.set("vienaSeenInit", true); saveSeen();
+      }
       // Si una foto se mejoró desde otro móvil cambia de id: conserva aquí el permiso para borrarla
       const pre = (id) => id.slice(0, id.lastIndexOf("-"));
       const suf = (id) => id.slice(id.indexOf("."));
@@ -170,10 +180,6 @@
         const extra = (albums[p] || []).filter((x) => !x.pending && !server.some((s) => s.id === x.id) && Date.now() - x.t < 120000);
         albums[p] = [...server, ...extra].sort((a, b) => whenOf(a) - whenOf(b)).concat(pend);
         render(p);
-      }
-      if (!LS.get("vienaSeenInit", false)) {
-        for (const L of Object.values(albums)) for (const ph of L) if (!ph.pending) seen.add(seenKey(ph.id));
-        LS.set("vienaSeenInit", true); saveSeen();
       }
       orderPlaces();
       updateNew();
