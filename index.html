@@ -1,5 +1,11 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Viena en Navidad · Guía visual</title>
+<link rel="manifest" href="/manifest.webmanifest?k={{K}}">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Viena familia">
+<meta name="theme-color" content="#132e48">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3ed;color:#1e2932;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 .hero{padding:38px 22px 30px;background:linear-gradient(145deg,#132e48,#24526a 60%,#9b3541);color:white}
@@ -31,6 +37,11 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 .lb button,.lb a{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:20px;padding:10px 15px;font:inherit;font-weight:600;font-size:14px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .lb .del{border-color:#ff8a8a;color:#ffb3b3}
 .nokey{background:#fff3cd;color:#5c4400;padding:12px 14px;border-radius:12px;margin-bottom:15px;font-size:14px}
+.notif{margin-top:14px;background:#eef3f6;border-radius:12px;padding:12px 14px}
+.notif b{display:block;margin-bottom:4px}.notif p{margin:4px 0 8px;font-size:14px;color:#3b4a55}
+.notif button{background:#132e48;color:#fff;border:0;border-radius:22px;padding:11px 16px;font:inherit;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
+.notif button.sec{background:transparent;color:#132e48;border:1px solid #132e48;margin-left:6px}
+.notif ol{margin:6px 0 0;padding-left:20px;font-size:14px}
 </style></head><body>
 <header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">20–22 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
 <nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a></nav>
@@ -39,6 +50,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <div class="day"><b>LUNES 21 · Palacios y gastronomía</b><br>09:00 Schönbrunn · 12:30 Naschmarkt · 14:15 Karlskirche · 15:45 Belvedere</div>
 <div class="day"><b>MARTES 22 · Viena imperial y diferente</b><br>09:30 Hundertwasserhaus · 11:00 Hofburg · 15:15 Ópera · 17:00 Prater</div>
 <p class="tip"><b>Consejo:</b> en diciembre anochece pronto. Reserva la luz del día para palacios y fachadas; deja mercadillos y noria para el atardecer.</p><div class="namebox"><label for="who">Tu nombre para las fotos</label><input id="who" autocomplete="given-name" placeholder="Ej.: Ana" maxlength="40"></div>
+<div class="notif" id="notif"><b>Avisos de fotos nuevas</b><p id="notif-txt">Recibe una notificación en el móvil cuando alguien de la familia suba fotos.</p><div id="notif-act"><button id="notif-on" type="button">Activar avisos</button></div></div>
 <p class="sub">Cada lugar tiene su álbum: pulsa «Subir fotos» y elige de la galería o haz una con la cámara.</p></section>
 
     <article class="card" id="rathausplatz">

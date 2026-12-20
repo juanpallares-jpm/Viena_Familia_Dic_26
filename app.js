@@ -126,6 +126,14 @@
       render(place);
     }
     btn.removeAttribute("aria-busy");
+    const ok = files.length - fails;
+    if (ok > 0) {
+      api("/api/notify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ place, count: ok, by: who.value.trim(), me: LS.get("vienaSubId", "") }),
+      }).catch(() => {});
+    }
   }
 
   // Visor a pantalla completa
@@ -197,4 +205,68 @@
   // Refresca al volver a la pestaña y cada minuto, para ver lo que suben los demás.
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !lb.classList.contains("on")) loadAll(); });
   setInterval(() => { if (!document.hidden && !lb.classList.contains("on")) loadAll(); }, 60000);
+
+  // ---- Avisos en el móvil (Web Push) ----
+  const VAPID = "BBbrzN5qM844SKd8pdvle41p7y-jjfQIYIZUmvgPOj2K8FHK_2VJKkf9P0M80tGpUYVI9y1d_8tZhgqgfzTS0RI";
+  const nTxt = document.getElementById("notif-txt"), nAct = document.getElementById("notif-act");
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const b64u = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  function setUI(state, extra) {
+    nAct.textContent = "";
+    const btn = (label, fn, sec) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (sec) b.className = "sec"; b.addEventListener("click", fn); nAct.append(b); };
+    if (state === "ios-install") {
+      nTxt.textContent = "En iPhone, primero añade la guía a la pantalla de inicio:";
+      const ol = document.createElement("ol");
+      for (const t of ["Pulsa el botón Compartir de Safari (el cuadrado con la flecha).", "Elige «Añadir a pantalla de inicio» y pulsa Añadir.", "Abre la guía desde el nuevo icono y pulsa aquí «Activar avisos»."]) { const li = document.createElement("li"); li.textContent = t; ol.append(li); }
+      nAct.append(ol);
+    } else if (state === "unsupported") {
+      nTxt.textContent = "Este navegador no admite avisos. En Android usa Chrome; en iPhone, Safari con la guía en la pantalla de inicio.";
+    } else if (state === "denied") {
+      nTxt.textContent = "Los avisos están bloqueados. Actívalos en los ajustes del móvil para esta web y vuelve a intentarlo.";
+    } else if (state === "on") {
+      nTxt.textContent = "Avisos activados en este móvil. Te avisaremos cuando otros suban fotos.";
+      btn("Desactivar", disable, true);
+    } else {
+      nTxt.textContent = extra || "Recibe una notificación en el móvil cuando alguien de la familia suba fotos.";
+      btn("Activar avisos", enable);
+    }
+  }
+  async function reg() { return navigator.serviceWorker.register("/sw.js?k=" + encodeURIComponent(KEY), { scope: "/" }); }
+  async function enable() {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return setUI(perm === "denied" ? "denied" : "off", "No se han activado los avisos. Puedes intentarlo de nuevo.");
+      const r = await reg();
+      await navigator.serviceWorker.ready;
+      const sub = (await r.pushManager.getSubscription()) || (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) }));
+      const res = await api("/api/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sub: sub.toJSON(), name: who.value.trim() }) });
+      LS.set("vienaSubId", res.id);
+      setUI("on");
+    } catch (e) { setUI("off", "No se pudieron activar los avisos: " + e.message); }
+  }
+  async function disable() {
+    try {
+      const r = await navigator.serviceWorker.getRegistration("/");
+      const sub = r && (await r.pushManager.getSubscription());
+      const id = LS.get("vienaSubId", "");
+      if (id) await api("/api/subscribe?id=" + encodeURIComponent(id), { method: "DELETE" }).catch(() => {});
+      if (sub) await sub.unsubscribe();
+      LS.set("vienaSubId", "");
+    } catch {}
+    setUI("off");
+  }
+  (async () => {
+    if (!KEY) { document.getElementById("notif").hidden = true; return; }
+    if (isIOS && !standalone) return setUI("ios-install");
+    if (!canPush) return setUI("unsupported");
+    if (Notification.permission === "denied") return setUI("denied");
+    try {
+      const r = await navigator.serviceWorker.getRegistration("/");
+      const sub = r && (await r.pushManager.getSubscription());
+      setUI(sub && Notification.permission === "granted" ? "on" : "off");
+      if (r) reg().catch(() => {});
+    } catch { setUI("off"); }
+  })();
 }
