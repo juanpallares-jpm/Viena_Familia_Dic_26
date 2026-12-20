@@ -128,6 +128,52 @@
   }
   const whenOf = (ph) => ph.taken || ph.t;
 
+  // Mejora automática: luz y contraste (niveles), un poco más de color y nitidez suave.
+  const enh = document.getElementById("enh");
+  enh.checked = LS.get("vienaEnhance", true);
+  enh.addEventListener("change", () => LS.set("vienaEnhance", enh.checked));
+  const enhanceOn = () => enh.checked;
+  function enhance(ctx, w, h) {
+    const img = ctx.getImageData(0, 0, w, h), d = img.data, n = w * h;
+    // 1) Histograma de luminancia (muestreado) para niveles automáticos
+    const hist = new Uint32Array(256); let cnt = 0, sum = 0;
+    const step = Math.max(1, Math.floor(n / 200000)) * 4;
+    for (let i = 0; i < d.length; i += step) { const y = (d[i] * 54 + d[i + 1] * 183 + d[i + 2] * 19) >> 8; hist[y]++; cnt++; sum += y; }
+    const pct = (q) => { let acc = 0; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= cnt * q) return v; } return 255; };
+    let lo = pct(0.01), hi = pct(0.99);
+    lo = Math.min(lo, 40); hi = Math.max(hi, 200);            // no forzar en exceso
+    const gain = Math.min(1.6, 255 / Math.max(1, hi - lo));
+    const mean = Math.min(0.95, Math.max(0.05, (sum / cnt - lo) * gain / 255));
+    const gamma = Math.min(1.15, Math.max(0.78, Math.log(0.45) / Math.log(mean)));  // lleva el brillo medio hacia un punto natural
+    const lut = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) {
+      let x = Math.min(1, Math.max(0, ((v - lo) * gain) / 255));
+      x = Math.pow(x, gamma);
+      x = x + 0.06 * Math.sin(Math.PI * x) * (x - 0.5) * 2;     // curva en S suave (más contraste en medios)
+      lut[v] = Math.round(Math.min(1, Math.max(0, x)) * 255);
+    }
+    // 2) Niveles + saturación (+15 %, menos en tonos ya saturados)
+    for (let i = 0; i < d.length; i += 4) {
+      let r = lut[d[i]], g = lut[d[i + 1]], b = lut[d[i + 2]];
+      const y = 0.299 * r + 0.587 * g + 0.114 * b;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const s = 1 + 0.2 * (1 - (mx - mn) / 255);
+      d[i] = y + (r - y) * s; d[i + 1] = y + (g - y) * s; d[i + 2] = y + (b - y) * s;
+    }
+    // 3) Nitidez suave (máscara de enfoque 3x3)
+    const src = new Uint8ClampedArray(d), a = 0.35, row = w * 4;
+    for (let yy = 1; yy < h - 1; yy++) {
+      for (let xx = 1; xx < w - 1; xx++) {
+        const i = yy * row + xx * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const k = i + ch, nb = (src[k - 4] + src[k + 4] + src[k - row] + src[k + row]) / 4;
+          d[k] = src[k] + a * (src[k] - nb);
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
   // Reduce la foto en el propio teléfono (máx. 1600 px) para que suba rápido.
   async function shrink(file) {
     const MAX = 1600;
@@ -145,7 +191,9 @@
     const c = document.createElement("canvas");
     c.width = Math.round(w * k);
     c.height = Math.round(h * k);
-    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    if (enhanceOn()) { try { enhance(ctx, c.width, c.height); } catch {} }
     const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.82));
     if (!blob) throw new Error("No se pudo preparar la foto");
     return blob;
