@@ -728,20 +728,32 @@
   const fab = document.querySelector(".fab");
   setInterval(() => { fab.hidden = !Object.values(albums).some((L) => L.some((x) => !x.pending)); }, 2000);
 
-  // ---- Película del viaje ----
+  // ---- Película del viaje (versiones vertical, horizontal u original) ----
   (async () => {
     try {
-      const m = await api("/api/movie");
-      if (!m || !m.parts) return;
+      const all = await api("/api/movie?all=1");
+      const vers = [["v", "📱 Vertical (móvil)"], ["h", "📺 Horizontal (tele)"], ["o", "Película anterior"]].filter(([k]) => all[k] && all[k].parts);
+      const list = all.v || all.h ? vers.filter(([k]) => k !== "o") : vers;
+      if (!list.length) return;
       const b = document.getElementById("moviebtn"); b.hidden = false;
-      const mins = Math.round((m.duration || 600) / 60);
-      b.textContent = "🎬 Ver la película del viaje (" + mins + " min)";
-      const box = document.getElementById("movie"), v = box.querySelector("video");
-      const src = "/api/movie.mp4?k=" + encodeURIComponent(KEY) + "&v=" + (m.t || 0);
-      box.querySelector("a").href = src + "&dl=1";
-      box.querySelector(".mv-info").textContent = (m.photos || "") + " fotos y " + (m.videos || 0) + " vídeos · " + Math.round((m.size || 0) / 1e6) + " MB";
-      b.addEventListener("click", () => { v.src = src; box.hidden = false; document.body.style.overflow = "hidden"; v.play().catch(() => {}); });
-      box.querySelector("button").addEventListener("click", () => { v.pause(); box.hidden = true; document.body.style.overflow = ""; });
+      const m0 = all[list[0][0]];
+      b.textContent = "🎬 Ver la película del viaje (" + Math.round((m0.duration || 600) / 60) + " min)";
+      const box = document.getElementById("movie"), v = box.querySelector("video"), a = box.querySelector("a"), info = box.querySelector(".mv-info");
+      const bar = box.querySelector(".mv-bar");
+      let sw = null;
+      if (list.length > 1) { sw = document.createElement("div"); sw.className = "mv-ver"; bar.before(sw); }
+      const pick = (k, play) => {
+        const m = all[k];
+        const src = "/api/movie.mp4?k=" + encodeURIComponent(KEY) + (k === "o" ? "" : "&v=" + k) + "&t=" + (m.t || 0);
+        v.src = src; a.href = src + "&dl=1";
+        a.setAttribute("download", "Viena-familia-2026" + (k === "v" ? "-vertical" : k === "h" ? "-horizontal" : "") + ".mp4");
+        info.textContent = (m.photos || "") + " fotos y " + (m.videos || 0) + " vídeos · " + Math.round((m.duration || 0) / 60) + " min · " + Math.round((m.size || 0) / 1e6) + " MB";
+        if (sw) sw.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.k === k));
+        if (play) v.play().catch(() => {});
+      };
+      if (sw) for (const [k, label] of list) { const x = document.createElement("button"); x.type = "button"; x.dataset.k = k; x.textContent = label; x.addEventListener("click", () => pick(k, true)); sw.append(x); }
+      b.addEventListener("click", () => { pick(list[0][0], true); box.hidden = false; document.body.style.overflow = "hidden"; });
+      bar.querySelector("button").addEventListener("click", () => { v.pause(); box.hidden = true; document.body.style.overflow = ""; });
     } catch {}
   })();
 
