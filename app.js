@@ -728,6 +728,23 @@
   const fab = document.querySelector(".fab");
   setInterval(() => { fab.hidden = !Object.values(albums).some((L) => L.some((x) => !x.pending)); }, 2000);
 
+  // ---- Película del viaje ----
+  (async () => {
+    try {
+      const m = await api("/api/movie");
+      if (!m || !m.parts) return;
+      const b = document.getElementById("moviebtn"); b.hidden = false;
+      const mins = Math.round((m.duration || 600) / 60);
+      b.textContent = "🎬 Ver la película del viaje (" + mins + " min)";
+      const box = document.getElementById("movie"), v = box.querySelector("video");
+      const src = "/api/movie.mp4?k=" + encodeURIComponent(KEY) + "&v=" + (m.t || 0);
+      box.querySelector("a").href = src + "&dl=1";
+      box.querySelector(".mv-info").textContent = (m.photos || "") + " fotos y " + (m.videos || 0) + " vídeos · " + Math.round((m.size || 0) / 1e6) + " MB";
+      b.addEventListener("click", () => { v.src = src; box.hidden = false; document.body.style.overflow = "hidden"; v.play().catch(() => {}); });
+      box.querySelector("button").addEventListener("click", () => { v.pause(); box.hidden = true; document.body.style.overflow = ""; });
+    } catch {}
+  })();
+
   // ---- Avisos en el móvil (Web Push) ----
   const VAPID = "BBbrzN5qM844SKd8pdvle41p7y-jjfQIYIZUmvgPOj2K8FHK_2VJKkf9P0M80tGpUYVI9y1d_8tZhgqgfzTS0RI";
   const nTxt = document.getElementById("notif-txt"), nAct = document.getElementById("notif-act");

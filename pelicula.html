@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montaje de la película</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=block" rel="stylesheet">
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:20px;background:#111;color:#eee}button{font:inherit;padding:10px 18px;border-radius:20px;border:0;background:#c69a54;font-weight:700;cursor:pointer}
+#st{font-size:20px;font-weight:700;margin:12px 0}pre{white-space:pre-wrap;font-size:12px;color:#aaa;max-height:40vh;overflow:auto}input{font:inherit;padding:6px;width:320px}
+canvas{border:1px solid #333;margin-top:8px}.f{font-family:'Playfair Display';position:absolute;opacity:0}.g{font-family:'Cormorant Garamond';position:absolute;opacity:0}</style></head>
+<body><span class="f">Viena</span><span class="g">Viena <i>Viena</i></span>
+<h1>Montaje de la película del viaje</h1>
+<p id="cap">Comprobando…</p>
+<p>Familia: <input id="fam" value="{{FAMILIA}}"></p>
+<button id="go" type="button">Montar película</button>
+<div id="st"></div><p id="summary"></p><canvas id="prev" width="480" height="270"></canvas>
+<p id="done" hidden>✅ Película subida. Ya se puede ver en la guía.</p>
+<pre id="log"></pre>
+<script src="mp4-muxer.js"></script><script src="pelicula.js"></script>
+</body></html>

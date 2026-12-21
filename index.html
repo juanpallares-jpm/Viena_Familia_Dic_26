@@ -84,6 +84,12 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 .ss-slide video{max-width:100%;max-height:calc(100% - 70px);border-radius:6px;background:#000}
 .th.vid::before{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 2px 8px #000a;z-index:1}
 .th.vid img:not([src]){visibility:hidden}.th.vid{background:#26394a}
+.moviebtn{background:#a52a38;font-size:16px;padding:13px 20px}
+.movie{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom))}
+.movie[hidden]{display:none}.movie video{width:100%;max-height:78vh;background:#000}
+.mv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:10px;color:#ccc;font-size:13px}
+.mv-bar a,.mv-bar button{background:#ffffff22;color:#fff;border:1px solid #ffffff44;border-radius:20px;padding:10px 15px;font:inherit;font-weight:600;font-size:14px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.mv-tip{color:#999;font-size:12px;margin:8px 0 0;text-align:center}
 </style></head><body>
 <header class="hero"><div class="kicker">Guía visual · diciembre 2026</div><h1>FAMILIA<br><span class="family-name">{{FAMILIA}}</span><br>EN VIENA</h1><p>Palacios imperiales, arquitectura sorprendente, mercados gastronómicos y luces navideñas. Una ruta para disfrutar sin correr.</p><span class="pill">19–23 diciembre 2026</span><span class="pill">10 destinos</span><span class="pill">Ritmo tranquilo</span></header>
 <nav><a href="#ruta">Ruta</a><a href="#rathausplatz">Rathaus</a><a href="#maria-theresien-platz">Maria-Theresien</a><a href="#schonbrunn">Schönbrunn</a><a href="#naschmarkt">Naschmarkt</a><a href="#karlskirche">Karlskirche</a><a href="#belvedere">Belvedere</a><a href="#hundertwasserhaus">Hundertwasser</a><a href="#hofburg">Hofburg</a><a href="#opera">Ópera</a><a href="#prater">Prater</a><a href="#descubiertos">Descubiertos</a></nav>
@@ -96,6 +102,7 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <p class="tip"><b>Consejo:</b> en diciembre anochece pronto. Reserva la luz del día para palacios y fachadas; deja mercadillos y noria para el atardecer.</p><div class="namebox"><label for="who">Tu nombre para las fotos</label><input id="who" autocomplete="given-name" placeholder="Ej.: Ana" maxlength="40"></div>
 <label class="enh"><input type="checkbox" id="enh" checked> Mejorar las fotos al subirlas (luz, color y nitidez)</label>
 <div class="notif" id="notif"><b>Avisos de fotos nuevas</b><p id="notif-txt">Recibe una notificación en el móvil cuando alguien de la familia suba fotos.</p><div id="notif-act"><button id="notif-on" type="button">Activar avisos</button></div></div>
+<p><button type="button" class="seeall moviebtn" id="moviebtn" hidden></button></p>
 <p><button type="button" class="seeall" data-seeall>▶ Ver todas las fotos</button></p>
 <p class="sub">Cada lugar tiene su álbum: pulsa «Subir fotos» y elige fotos o vídeos cortos (hasta 25 MB) de la galería, o hazlos con la cámara.</p></section>
 
@@ -261,6 +268,9 @@ main{max-width:780px;margin:auto;padding:16px 13px 36px}.intro,.card,.end{backgr
 <button type="button" class="ss-nav ss-prev" id="ss-prev" aria-label="Anterior">‹</button><button type="button" class="ss-nav ss-next" id="ss-next" aria-label="Siguiente">›</button>
 <div class="ss-bot" id="ss-bot" hidden><button type="button" id="ss-all">Seleccionar todas</button><button type="button" id="ss-dl" class="ss-dl" disabled>Guardar (0)</button><p id="ss-msg"></p></div>
 </div>
+<div class="movie" id="movie" role="dialog" aria-modal="true" aria-label="Película del viaje" hidden><video controls playsinline preload="metadata"></video>
+<div class="mv-bar"><span class="mv-info"></span><a download="Viena-familia-2026.mp4">⬇ Descargar</a><button type="button">Cerrar ✕</button></div>
+<p class="mv-tip">Para guardarla en Fotos: en iPhone, ábrela, pulsa Compartir y «Guardar vídeo».</p></div>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto"><img alt=""><video controls playsinline preload="metadata" hidden></video><p></p>
 <div class="lb-b"><button data-a="prev">‹ Anterior</button><a data-a="open" target="_blank" rel="noopener">Abrir / guardar</a><button data-a="cover" hidden>Poner de portada</button><button data-a="move">↪ Mover a otro sitio</button><button data-a="del" class="del" hidden>Borrar</button><button data-a="next">Siguiente ›</button><button data-a="close">Cerrar ✕</button></div><div class="mv" hidden></div></div>
 <script src="app.js"></script></body></html>
