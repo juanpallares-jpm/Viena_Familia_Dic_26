@@ -205,109 +205,177 @@
     return { keep, vids: okV };
   }
 
-  function assign(keep, vids, segs) {
-    const S = {}; for (const s of segs) S[s.M.key] = { ...s, items: [], style: s.M.style };
-    const cap = { fast: 1.2, mid: 1.6, fun: 1.25, epic: 1.45, slow: 4.0, finale: 1.7 };
-    for (const s of Object.values(S)) s.cap = Math.max(3, Math.floor((s.len - (s.M.key === "jupiter" ? CREDITS * TEST : 0) - 2) / cap[s.style]));
-    const used = new Set(), take = (sec, list, n) => { for (const p of list) { if (n <= 0 || sec.items.length >= sec.cap) break; if (used.has(p)) continue; used.add(p); sec.items.push(p); n--; } };
-    const byScore = (L) => L.slice().sort((a, b) => b.score - a.score);
-    const thin = (p) => (VERT ? p.w > p.h * 1.1 : p.h > p.w * 1.1);
-    // título de apertura: la mejor foto que llene la pantalla
-    const intro = byScore(keep).find((p) => !thin(p)) || byScore(keep)[0];
-    used.add(intro);
-    // tráiler (Fígaro): las 3 mejores de cada lugar, hasta 30
-    const best = []; const pc = {};
-    for (const p of byScore(keep)) { if (used.has(p)) continue; if ((pc[p.place] = (pc[p.place] || 0) + 1) <= 3) best.push(p); }
-    take(S.figaro, best, 30);
-    // noche (Adagio): fotos oscuras, fuera de la nieve
-    take(S.adagio, byScore(keep.filter((p) => p.lum < 0.32 && p.cat !== "snow")), 999);
-    take(S.s40, byScore(keep.filter((p) => p.cat === "snow")), 999);
-    take(S.turca, byScore(keep.filter((p) => p.cat === "food")), 999);
-    take(S.dies, byScore(keep.filter((p) => p.cat === "epic")), 999);
-    take(S.jupiter, byScore(keep), Math.max(8, Math.round(keep.length * 0.1)));
-    const city = keep.filter((p) => p.cat === "city").sort((a, b) => whenOf(a) - whenOf(b));
-    take(S.nacht, byScore(city), 999);
-    take(S.figaro, city, 999);
-    take(S.jupiter, byScore(keep), 999);
-    take(S.adagio, byScore(keep.filter((p) => p.lum < 0.4)), 999);
-    // si sobran fotos buenas y no llegamos a ~320, se añaden (planos más cortos)
-    const secOf = (p) => ({ snow: S.s40, food: S.turca, epic: S.dies, city: S.nacht }[p.cat]);
-    const rest = byScore(keep.filter((p) => !used.has(p)));
-    for (const p of rest) { if (used.size >= 330) break; const s = secOf(p); if (s.items.length < s.cap * 1.5) { used.add(p); s.items.push(p); } }
-    for (const p of rest) { if (used.size >= 330) break; if (!used.has(p) && S.jupiter.items.length < S.jupiter.cap * 1.5) { used.add(p); S.jupiter.items.push(p); } }
-    // vídeos: hasta 3 por bloque según el sitio
-    for (const v of vids.sort((a, b) => whenOf(a) - whenOf(b))) {
-      let s = secOf(v); if (s.items.filter((x) => x.v).length >= 3) s = S.jupiter;
-      if (s.items.filter((x) => x.v).length < 3) s.items.push(v);
+  // ---------------- pulso musical ----------------
+  // envolvente de ataques (flujo espectral simple) a ~94 fotogramas por segundo
+  function onsetEnv(L, R) {
+    const hop = 512, n = Math.floor(L.length / hop), e = new Float32Array(n), env = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let s = 0; const b = i * hop; for (let k = 1; k < hop; k++) { const x = L[b + k] - L[b + k - 1], y = R[b + k] - R[b + k - 1]; s += x * x + y * y; } e[i] = Math.log(1e-7 + s); }
+    for (let i = 1; i < n; i++) env[i] = Math.max(0, e[i] - e[i - 1]);
+    // normaliza por media local (2 s) para que valga igual en pasajes suaves y fuertes
+    const w = 94, out = new Float32Array(n); let acc = 0; const pre = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + env[i];
+    for (let i = 0; i < n; i++) { const a = Math.max(0, i - w), b = Math.min(n, i + w); acc = (pre[b] - pre[a]) / (b - a); out[i] = env[i] / (acc + 1e-3); }
+    return { env: out, fps: SR / hop };
+  }
+  // seguimiento de pulsos (programación dinámica, Ellis 2007) en el tramo [t0, t1]
+  function trackBeats(E, t0, t1) {
+    const { env, fps } = E, a = Math.max(0, Math.floor(t0 * fps)), b = Math.min(env.length, Math.floor(t1 * fps));
+    const seg = env.subarray(a, b), n = seg.length; if (n < fps * 2) return [];
+    // tempo por autocorrelación, prefiriendo ~100-130 pulsos por minuto
+    let bestL = Math.round(0.55 * fps), bestS = -1;
+    for (let L = Math.round(0.3 * fps); L <= Math.round(1.05 * fps); L++) {
+      let s = 0; for (let i = L; i < n; i++) s += seg[i] * seg[i - L];
+      s /= n - L; const wgt = Math.exp(-0.5 * (Math.log2(L / fps / 0.52) / 0.9) ** 2); s *= wgt;
+      if (s > bestS) { bestS = s; bestL = L; }
     }
-    // un bloque nunca se queda vacío: se repiten algunas de las mejores
-    for (const s of Object.values(S)) if (!s.items.length) s.items.push(...byScore(keep).slice(0, Math.max(3, Math.round(s.cap / 3))));
-    for (const s of Object.values(S)) if (s.M.key !== "figaro") s.items.sort((a, b) => whenOf(a) - whenOf(b));
-    // Fígaro: tráiler intercalado (mejores y llegada)
-    return { S, intro, used };
+    const p = bestL, C = new Float32Array(n), P = new Int32Array(n).fill(-1), tight = 40;
+    for (let t = 0; t < n; t++) {
+      let m = 0, mi = -1;
+      for (let tau = t - 2 * p; tau <= t - Math.round(p / 2); tau++) { if (tau < 0) continue; const v = C[tau] - tight * Math.log((t - tau) / p) ** 2; if (mi < 0 || v > m) { m = v; mi = tau; } }
+      C[t] = seg[t] + (mi >= 0 ? Math.max(0, m) : 0); P[t] = mi >= 0 && m > 0 ? mi : -1;
+    }
+    let t = n - 1, bv = -1; for (let i = Math.max(0, n - p); i < n; i++) if (C[i] > bv) { bv = C[i]; t = i; }
+    const beats = []; while (t >= 0) { beats.push((a + t) / fps); t = P[t]; }
+    beats.reverse();
+    // rellena huecos (pasajes sin ataques) con el periodo estimado
+    const out = []; for (let i = 0; i < beats.length; i++) { out.push(beats[i]); if (i < beats.length - 1) { const g = beats[i + 1] - beats[i], per = p / fps; if (g > per * 1.6) { const k = Math.round(g / per); for (let j = 1; j < k; j++) out.push(beats[i] + (g * j) / k); } } }
+    if (out.length && out[0] - t0 > p / fps * 1.5) { const per = p / fps; for (let x = out[0] - per; x > t0; x -= per) out.unshift(x); }
+    return out.filter((x) => x > t0 + 0.05 && x < t1 - 0.05);
   }
 
-  // ---------------- planos ----------------
+  // ---------------- reparto: cada lugar entero, en orden, en el bloque musical que le va ----------------
+  const KB = { fast: [1, 4], fun: [1, 4], mid: [2, 6], epic: [2, 8], slow: [4, 12], finale: [1, 4] };   // pulsos por plano (mín, máx)
+  function assign(keep, vids, segs, E) {
+    const S = {}; for (const s of segs) S[s.M.key] = { ...s, items: [], style: s.M.style, places: [] };
+    const order = MUSIC.map((m) => S[m.key]);
+    order.forEach((s, si) => {
+      s.a = si === 0 ? 0 : s.t0 + OV * 0.5; s.b = si === order.length - 1 ? s.t1 + 0.6 : order[si + 1].t0 + OV * 0.5;
+      s.beats = trackBeats(E, s.a, s.b);
+      if (s.M.key === "jupiter") s.beats = s.beats.filter((x) => x < s.b - CREDITS * TEST);
+      if (s.M.key === "figaro") s.beats = s.beats.filter((x) => x > 9);
+      s.capItems = Math.max(4, Math.floor((s.beats.length / KB[s.style][0]) * 1.1));
+    });
+    // capítulos (lugares) con sus fotos y vídeos en orden de captura
+    const chap = {};
+    for (const p of keep.concat(vids)) (chap[p.place] ||= { place: p.place, name: p.pname, cat: p.cat, items: [] }).items.push(p);
+    const chapters = Object.values(chap);
+    for (const c of chapters) { c.items.sort((x, y) => whenOf(x) - whenOf(y)); c.start = whenOf(c.items[0]); }
+    chapters.sort((x, y) => x.start - y.start);
+    const theme = { snow: "s40", food: "turca", epic: "dies" };
+    const cityKeys = ["figaro", "nacht", "adagio", "jupiter"];
+    for (const c of chapters) if (theme[c.cat] && S[theme[c.cat]]) S[theme[c.cat]].places.push(c);
+    // bloques temáticos vacíos: se suman al reparto de la ciudad
+    for (const k of Object.values(theme)) if (!S[k].places.length) cityKeys.push(k);
+    const cityOrder = MUSIC.map((m) => m.key).filter((k) => cityKeys.includes(k));
+    const city = chapters.filter((c) => !theme[c.cat] || !S[theme[c.cat]].places.includes(c));
+    // los lugares de ciudad se reparten en orden cronológico según la capacidad musical de cada bloque
+    const capSum = cityOrder.reduce((s, k) => s + S[k].capItems, 0), tot = city.reduce((s, c) => s + c.items.length, 0);
+    let acc = 0;
+    for (const c of city) {
+      const mid = (acc + c.items.length / 2) / Math.max(1, tot); acc += c.items.length;
+      let run = 0, dest = cityOrder[cityOrder.length - 1];
+      for (const k of cityOrder) { run += S[k].capItems / capSum; if (mid <= run) { dest = k; break; } }
+      S[dest].places.push(c);
+    }
+    // ningún bloque vacío: se parte el lugar más grande del bloque vecino (sigue siendo contiguo)
+    for (let si = 0; si < order.length; si++) {
+      const s = order[si]; if (s.places.length) continue;
+      const nb = [order[si - 1], order[si + 1]].filter(Boolean).filter((x) => x.places.length).sort((x, y) => y.places.reduce((a, c) => a + c.items.length, 0) - x.places.reduce((a, c) => a + c.items.length, 0))[0];
+      if (!nb) continue;
+      const donorIsPrev = nb === order[si - 1];
+      const big = donorIsPrev ? nb.places[nb.places.length - 1] : nb.places[0];
+      if (big.items.length < 6) { nb.places.splice(nb.places.indexOf(big), 1); s.places.push(big); continue; }
+      const half = Math.floor(big.items.length / 2);
+      const part = { ...big, items: donorIsPrev ? big.items.slice(half) : big.items.slice(0, half), cont: true };
+      big.items = donorIsPrev ? big.items.slice(0, half) : big.items.slice(half);
+      s.places.push(part);
+    }
+    // recorte por capacidad: se quitan las peores de cada lugar (mínimo 2 por lugar), manteniendo el orden
+    for (const s of order) {
+      const all = s.places.reduce((a, c) => a + c.items.length, 0);
+      if (all > s.capItems) {
+        const ratio = s.capItems / all;
+        for (const c of s.places) {
+          const n = Math.max(Math.min(2, c.items.length), Math.round(c.items.length * ratio));
+          const vidsC = c.items.filter((p) => p.v).slice(0, 2);
+          const best = c.items.filter((p) => !p.v).sort((x, y) => y.score - x.score).slice(0, Math.max(1, n - vidsC.length));
+          const set = new Set([...best, ...vidsC]); c.items = c.items.filter((p) => set.has(p));
+        }
+      } else for (const c of s.places) { const v = c.items.filter((p) => p.v); if (v.length > 3) { const keepV = new Set(v.slice(0, 3)); c.items = c.items.filter((p) => !p.v || keepV.has(p)); } }
+      s.places.sort((x, y) => x.start - y.start);
+      s.items = s.places.flatMap((c) => c.items);
+    }
+    const first = order[0].places[0];
+    const intro = first ? first.items.filter((p) => !p.v).sort((x, y) => y.score - x.score)[0] : keep[0];
+    if (first) first.items = first.items.filter((p) => p !== intro), order[0].items = order[0].places.flatMap((c) => c.items);
+    return { S, intro };
+  }
+
+  // ---------------- planos al pulso ----------------
   function buildShots(S, intro, onsets, total) {
     const shots = [];
     const order = MUSIC.map((m) => S[m.key]);
     const thin = (p) => (VERT ? p.w > p.h * 1.1 : p.h > p.w * 1.1);
     for (let si = 0; si < order.length; si++) {
-      const sec = order[si], st = sec.style;
-      const t0 = si === 0 ? 0 : sec.t0 + OV * 0.5, t1 = si === order.length - 1 ? total : order[si + 1].t0 + OV * 0.5;
+      const sec = order[si], st = sec.style, [kmin, kmax] = KB[st];
       const list = [];
-      if (si === 0) list.push({ type: "intro", items: [intro], w: 9 / 1.2, fixed: 9 });
-      const it = sec.items.slice(); let sinceTrip = 3;
-      while (it.length) {
-        const p = it.shift();
-        if (p.v) { list.push({ type: "video", items: [p], w: st === "slow" ? 3.3 : st === "epic" ? 2.4 : 2.2, speed: st === "slow" ? 0.5 : st === "mid" || st === "finale" ? 0.75 : 1 }); continue; }
-        if (thin(p) && st !== "slow" && sinceTrip >= 3 && it.length >= 2 && !it[0].v && !it[1].v && thin(it[0]) && thin(it[1]) && rnd() < 0.5) {
-          list.push({ type: "trip", items: [p, it.shift(), it.shift()], w: 2.3 }); sinceTrip = 0; continue;
+      if (si === 0) list.push({ type: "intro", items: [intro], fixed: true, t0: 0, t1: sec.beats[0] || 9 });
+      for (const c of sec.places) {
+        const it = c.items.slice(); let sinceTrip = 3, firstOfPlace = true;
+        while (it.length) {
+          const p = it.shift(); let sh;
+          if (p.v) sh = { type: "video", items: [p], w: st === "slow" ? 1.6 : 2, speed: st === "slow" ? 0.5 : st === "mid" || st === "finale" ? 0.75 : 1 };
+          else if (!firstOfPlace && thin(p) && st !== "slow" && sinceTrip >= 3 && it.length >= 2 && !it[0].v && !it[1].v && thin(it[0]) && thin(it[1]) && rnd() < 0.5) { sh = { type: "trip", items: [p, it.shift(), it.shift()], w: 2 }; sinceTrip = 0; }
+          else {
+            sinceTrip++;
+            const type = !thin(p)
+              ? pickW({ fast: { kb: 4, punch: 3, tilt: 3 }, mid: { kb: 5, tilt: 3, punch: 2 }, fun: { kb: 4, punch: 4, tilt: 2 }, epic: { tilt: 6, kb: 3, punch: 1 }, slow: { kb: 1 }, finale: { kb: 4, tilt: 3, punch: 3 } }[st])
+              : pickW({ fast: { band: 4, full: 3, tilt: 3 }, mid: { band: 4, pan: 4, tilt: 2 }, fun: { band: 5, full: 3, tilt: 2 }, epic: { tilt: 5, pan: 3, band: 2 }, slow: { band: 5, pan: 5 }, finale: { band: 4, pan: 2, tilt: 2, full: 2 } }[st]);
+            sh = { type, items: [p], w: type === "tilt" || type === "pan" ? 1.5 : 1, contra: p.cat !== "food", zin: rnd() < 0.6, dir: rnd() < 0.5 ? -1 : 1 };
+          }
+          if (firstOfPlace) { sh.w += 1; sh.label = c.cont ? null : c.name; sh.sub = fmtDay(whenOf(p)); firstOfPlace = false; }
+          list.push(sh);
         }
-        sinceTrip++;
-        let type;
-        const contra = p.cat !== "food";
-        if (!thin(p)) type = pickW({ fast: { kb: 4, punch: 3, tilt: 3 }, mid: { kb: 5, tilt: 3, punch: 2 }, fun: { kb: 4, punch: 4, tilt: 2 }, epic: { tilt: 6, kb: 3, punch: 1 }, slow: { kb: 1 }, finale: { kb: 4, tilt: 3, punch: 3 } }[st]);
-        else type = pickW({ fast: { band: 4, full: 3, tilt: 3 }, mid: { band: 4, pan: 4, tilt: 2 }, fun: { band: 5, full: 3, tilt: 2 }, epic: { tilt: 5, pan: 3, band: 2 }, slow: { band: 5, pan: 5 }, finale: { band: 4, pan: 2, tilt: 2, full: 2 } }[st]);
-        list.push({ type, items: [p], w: type === "tilt" ? 1.35 : type === "pan" ? 1.5 : 1, contra, zin: rnd() < 0.6, dir: rnd() < 0.5 ? -1 : 1 });
       }
-      if (!list.length) continue;
-      const fixed = list.reduce((s, x) => s + (x.fixed || 0), 0);
-      const avail = (t1 - t0) - fixed - (si === order.length - 1 ? 0 : 0);
-      const sumW = list.reduce((s, x) => s + (x.fixed ? 0 : x.w), 0);
-      if (sec.M.title && si > 0) list[0].title = sec.M.title, list[0].w += 1.3;
-      const sumW2 = list.reduce((s, x) => s + (x.fixed ? 0 : x.w), 0);
-      let t = t0;
-      for (const x of list) { const d = x.fixed || (x.w * avail) / sumW2; x.t0 = t; x.t1 = t + d; t += d; x.style = st; x.sec = si; }
-      void sumW;
-      // cortes al ritmo
-      if (st !== "slow") for (let k = 1; k < list.length; k++) {
-        const c = list[k].t0, d = Math.min(list[k].t1 - list[k].t0, list[k - 1].t1 - list[k - 1].t0), tol = Math.min(0.4, d * 0.3);
-        let bestO = null, bd = tol; for (const o of onsets) { const dd = Math.abs(o.t - c); if (dd < bd) { bd = dd; bestO = o; } if (o.t > c + tol) break; }
-        if (bestO && !list[k - 1].fixed) { list[k].t0 = bestO.t; list[k - 1].t1 = bestO.t; list[k].beat = bestO.s; }
-      }
-      // planos largos en bloques rápidos: cortes «punch» dentro del mismo plano
-      for (const x of list) {
-        const d = x.t1 - x.t0;
-        if ((st === "fast" || st === "fun" || st === "finale") && x.type !== "intro" && x.type !== "video" && x.type !== "trip" && d > 2.4) {
-          x.cuts = []; const n = Math.min(3, Math.floor(d / 1.2));
-          for (let j = 1; j < n; j++) { const c = x.t0 + (d * j) / n; let bo = null, bd = 0.35; for (const o of onsets) { const dd = Math.abs(o.t - c); if (dd < bd) { bd = dd; bo = o; } } x.cuts.push(bo ? bo.t : c); }
+      if (sec.M.title && si > 0) { const f = list.find((x) => !x.fixed); if (f) { f.title = sec.M.title; f.label = null; f.w += 1.5; } }
+      // tiempos: cada plano dura un número entero de pulsos
+      const B = [...sec.beats]; const endT = si === order.length - 1 ? total : sec.b;
+      const startT = si === 0 ? (B[0] || 9) : sec.a;
+      if (!B.length || B[0] > startT + 0.05) B.unshift(startT);
+      B.push(endT);
+      const free = list.filter((x) => !x.fixed), NB = B.length - 1, Wt = free.reduce((s, x) => s + x.w, 0);
+      let cw = 0, prevIdx = 0;
+      free.forEach((x, j) => {
+        cw += x.w;
+        let idx = j === free.length - 1 ? NB : Math.round((NB * cw) / Wt);
+        idx = clamp(idx, prevIdx + 1, NB - (free.length - 1 - j));
+        if (idx <= prevIdx) idx = prevIdx + 1;
+        x.t0 = B[Math.min(prevIdx, B.length - 1)]; x.t1 = B[Math.min(idx, B.length - 1)]; x.bi0 = prevIdx; x.bi1 = idx; prevIdx = idx;
+        // planos con muchos pulsos en bloques rápidos: cortes «punch» al pulso dentro del mismo plano
+        const nbeats = idx - x.bi0;
+        if ((st === "fast" || st === "fun" || st === "finale") && nbeats > kmax && !["video", "trip"].includes(x.type)) {
+          x.cuts = []; for (let q = x.bi0 + 2; q < idx - 1 && x.cuts.length < 3; q += 2) x.cuts.push(B[q]);
           if (x.type === "kb" || x.type === "full") x.type = "punch";
         }
-      }
-      // transiciones
-      list.forEach((x, k) => {
-        if (k === 0) { x.tr = si === 0 ? { k: "none", d: 0 } : { k: "dip", d: 1.0 }; return; }
-        const kind = pickW({ fast: { cut: 6, whip: 2, zoom: 2 }, fun: { cut: 5, whip: 3, zoom: 2 }, mid: { xf: 4, cut: 3, whip: 3 }, epic: { cut: 5, xf: 3, zoom: 2 }, slow: { xf: 1 }, finale: { cut: 4, whip: 3, xf: 1, zoom: 2 } }[st]);
-        x.tr = { k: kind, d: kind === "xf" ? (st === "slow" ? 1.4 : 0.55) : kind === "whip" ? 0.26 : kind === "zoom" ? 0.35 : 0 };
-        if (st === "epic" && (x.beat || 0) > 4) x.flash = true;
-        if (st === "finale" && (x.beat || 0) > 5 && rnd() < 0.5) x.flash = true;
       });
-      // rótulo del sitio cuando cambia
-      let lastPlace = null;
-      for (const x of list) { const p = x.items[0]; if (x.type === "intro" || x.title) { lastPlace = p.place; continue; } if (p.place !== lastPlace && x.t1 - x.t0 > 0.9) { x.label = p.pname; x.sub = fmtDay(whenOf(p)); } lastPlace = p.place; }
+      for (const x of list) { x.style = st; x.sec = si; if (x.t1 <= x.t0) x.t1 = x.t0 + 0.4; }
+      // fuerza del ataque en cada corte (para destellos)
+      const strength = (t) => { let m = 0; for (const o of onsets) { if (o.t > t + 0.08) break; if (Math.abs(o.t - t) < 0.08) m = Math.max(m, o.s); } return m; };
+      list.forEach((x, k) => {
+        if (x.fixed) { x.tr = { k: "none", d: 0 }; return; }
+        if (k === 0 || (si === 0 && k === 1)) { x.tr = si === 0 ? { k: "xf", d: 1.0 } : { k: "dip", d: 1.0 }; return; }
+        const kind = pickW({ fast: { cut: 6, whip: 2, zoom: 2 }, fun: { cut: 5, whip: 3, zoom: 2 }, mid: { xf: 4, cut: 3, whip: 3 }, epic: { cut: 5, xf: 3, zoom: 2 }, slow: { xf: 1 }, finale: { cut: 4, whip: 3, xf: 1, zoom: 2 } }[st]);
+        const beat = x.t0 - list[k - 1].t0;
+        x.tr = { k: kind, d: kind === "xf" ? Math.min(st === "slow" ? 1.4 : 0.55, beat * 0.6) : kind === "whip" ? 0.24 : kind === "zoom" ? 0.3 : 0 };
+        if (x.label) x.tr = { k: st === "slow" ? "xf" : "whip", d: st === "slow" ? 1.2 : 0.3 };
+        const s0 = strength(x.t0);
+        if ((st === "epic" && s0 > 4) || (st === "finale" && s0 > 5 && rnd() < 0.5)) x.flash = true;
+      });
       shots.push(...list);
     }
+    // continuidad: cada plano empieza donde acaba el anterior
+    for (let i = 1; i < shots.length; i++) shots[i].t0 = shots[i - 1].t1;
+    shots[shots.length - 1].t1 = total;
     return shots;
   }
 
@@ -624,12 +692,13 @@
     const audio = await buildAudio();
     log("Música lista: " + audio.total.toFixed(1) + " s");
     const onsets = findOnsets(audio.L, audio.R);
+    const E = onsetEnv(audio.L, audio.R);
     log("Golpes musicales detectados: " + onsets.length);
     const { keep, vids } = await plan();
-    const { S, intro } = assign(keep, vids, audio.segs);
+    const { S, intro } = assign(keep, vids, audio.segs, E);
     const shots = buildShots(S, intro, onsets, audio.total);
     const nPh = new Set(shots.flatMap((s) => s.items.filter((p) => !p.v))).size, nV = new Set(shots.flatMap((s) => s.items.filter((p) => p.v))).size;
-    $("summary").textContent = MUSIC.map((m) => m.key + ": " + S[m.key].items.length).join(" · ") + " · planos: " + shots.length;
+    $("summary").textContent = MUSIC.map((m) => m.key + ": " + S[m.key].places.map((c) => c.name + " " + c.items.length).join(", ") + " [" + S[m.key].beats.length + " pulsos]").join(" · ") + " · planos: " + shots.length;
     log("Montaje: " + shots.length + " planos, " + nPh + " fotos, " + nV + " vídeos, " + audio.total.toFixed(0) + " s");
     const authors = [...new Set(keep.concat(vids).map((p) => (p.by || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
     const info = [{ t: "VIENA · NAVIDAD 2026", s: 1 }, { t: "" }, { t: "Una película de la familia", i: 1 }, { t: FAMILY, h: 1 }, { t: "" }, { t: "FOTOS Y VÍDEOS", s: 1 }, ...authors.map((a) => ({ t: a })), { t: "" }, { t: "MÚSICA", s: 1 }, { t: "Wolfgang Amadeus Mozart", h: 1 }, ...MUSIC.flatMap((m) => [{ t: m.credit[0], i: 1 }, { t: m.credit[1], s: 2 }, { t: "", g: 1 }]), { t: "" }, { t: "Grabaciones libres de Wikimedia Commons", i: 1 }, { t: "" }, { t: nPh + " fotos · " + nV + " vídeos · 19 – 23 de diciembre de 2026", s: 1 }];
