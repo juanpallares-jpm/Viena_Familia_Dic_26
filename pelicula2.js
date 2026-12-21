@@ -10,6 +10,7 @@
   const NOUP = !!q.get("noup");                // no subir (pruebas)
   const STILLS = (q.get("still") || "").split(",").filter(Boolean).map(Number);
   const MBASE = q.get("mbase") || "";          // música alternativa (pruebas locales)
+  const FFBASE = q.get("ffbase") || "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/";
   const FPS = 30;
   let MODE = "v", W = 1080, H = 1920, BITRATE = 3_200_000, VERT = true;
   const api = (p, o = {}) => fetch(p, { ...o, headers: { "x-key": KEY, ...(o.headers || {}) } }).then(async (r) => { if (!r.ok) throw new Error(p + " → " + r.status + " " + (await r.text()).slice(0, 120)); return r; });
@@ -592,6 +593,31 @@
     if (tAbs > total - 1.2) { cx.fillStyle = "rgba(0,0,0," + clamp((tAbs - (total - 1.2)) / 1.0, 0, 1) + ")"; cx.fillRect(0, 0, W, H); }
   }
 
+
+  // AAC con ffmpeg.wasm (Chrome en Linux no trae codificador AAC). Devuelve los bloques ADTS.
+  async function aacWasm(L, R) {
+    if (typeof createFFmpegCore === "undefined") await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = FFBASE + "ffmpeg-core.js"; sc.onload = res; sc.onerror = () => rej(new Error("No se pudo cargar ffmpeg")); document.head.append(sc); });
+    const core = await createFFmpegCore({ mainScriptUrlOrBlob: FFBASE + "ffmpeg-core.js#" + btoa(JSON.stringify({ wasmURL: FFBASE + "ffmpeg-core.wasm" })) });
+    const n = L.length, wav = new Uint8Array(44 + n * 4), dv = new DataView(wav.buffer);
+    const wr = (o, s) => { for (let i = 0; i < s.length; i++) wav[o + i] = s.charCodeAt(i); };
+    wr(0, "RIFF"); dv.setUint32(4, 36 + n * 4, true); wr(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true);
+    dv.setUint32(24, SR, true); dv.setUint32(28, SR * 4, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); wr(36, "data"); dv.setUint32(40, n * 4, true);
+    for (let i = 0, o = 44; i < n; i++, o += 4) { dv.setInt16(o, clamp(Math.round(L[i] * 32767), -32768, 32767), true); dv.setInt16(o + 2, clamp(Math.round(R[i] * 32767), -32768, 32767), true); }
+    core.FS.writeFile("a.wav", wav);
+    core.exec("-i", "a.wav", "-c:a", "aac", "-b:a", "192k", "-f", "adts", "a.aac");
+    const aac = core.FS.readFile("a.aac");
+    if (!aac || aac.length < 1000) throw new Error("ffmpeg no generó AAC");
+    const frames = [];
+    for (let p = 0; p + 7 < aac.length;) {
+      if (aac[p] !== 0xff || (aac[p + 1] & 0xf0) !== 0xf0) { p++; continue; }
+      const prot = !(aac[p + 1] & 1), len = ((aac[p + 3] & 3) << 11) | (aac[p + 4] << 3) | (aac[p + 5] >> 5), hl = prot ? 9 : 7;
+      frames.push({ h: aac.slice(p, p + 7), d: aac.slice(p + hl, p + len) }); p += len;
+    }
+    const h0 = frames[0].h, profile = ((h0[2] >> 6) & 3) + 1, fi = (h0[2] >> 2) & 15, chc = ((h0[2] & 1) << 2) | (h0[3] >> 6);
+    const asc = new Uint8Array([(profile << 3) | (fi >> 1), ((fi & 1) << 7) | (chc << 3)]);
+    return { frames, profile, chc, asc };
+  }
+
   // ---------------- principal ----------------
   async function main(FAMILY) {
     setupCanvas();
@@ -619,28 +645,36 @@
       window.__stills = true; log("✅ Fotogramas de prueba listos"); return;
     }
 
-    // audio
+    // audio: AAC (nativo o ffmpeg.wasm) para que funcione en iPhone, Apple TV y Fotos
     const aacCfg = { codec: "mp4a.40.2", sampleRate: SR, numberOfChannels: 2, bitrate: 192000 };
-    const useAac = typeof AudioEncoder !== "undefined" && (await AudioEncoder.isConfigSupported(aacCfg)).supported;
-    const acfg = useAac ? aacCfg : { codec: "opus", sampleRate: SR, numberOfChannels: 2, bitrate: 160000 };
-    log("Audio: " + (useAac ? "AAC" : "Opus"));
+    const nativeAac = typeof AudioEncoder !== "undefined" && (await AudioEncoder.isConfigSupported(aacCfg)).supported;
+    let wasm = null;
+    if (!nativeAac) { log("Codificando el audio en AAC…"); try { wasm = await aacWasm(audio.L, audio.R); } catch (e) { log("AAC no disponible (" + e.message + "), uso Opus"); } }
+    const useAac = nativeAac || !!wasm;
+    log("Audio: " + (nativeAac ? "AAC" : wasm ? "AAC (ffmpeg)" : "Opus"));
     const vcfg = { codec: "avc1.640028", width: W, height: H, bitrate: BITRATE, framerate: FPS, avc: { format: "avc" }, latencyMode: "quality" };
     if (!(await VideoEncoder.isConfigSupported(vcfg)).supported) throw new Error("Este navegador no codifica H.264 " + W + "x" + H);
     const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: "avc", width: W, height: H, frameRate: FPS }, audio: { codec: useAac ? "aac" : "opus", numberOfChannels: 2, sampleRate: SR }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
-    let aErr = null;
-    const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (aErr = e) });
-    aenc.configure(acfg);
-    const CH = 4800, NS = Math.floor(audio.total * SR);
-    for (let o = 0; o < NS; o += CH) {
-      const n = Math.min(CH, NS - o), buf = new Float32Array(n * 2);
-      buf.set(audio.L.subarray(o, o + n), 0); buf.set(audio.R.subarray(o, o + n), n);
-      const ad = new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((o / SR) * 1e6), data: buf });
-      aenc.encode(ad); ad.close();
-      if (aenc.encodeQueueSize > 20) await new Promise((r) => setTimeout(r, 1));
-      if (aErr) throw aErr;
+    if (wasm) {
+      const fd = (1024 / SR) * 1e6;
+      wasm.frames.forEach((fr, i) => muxer.addAudioChunkRaw(fr.d, "key", Math.round(i * fd), Math.round(fd), i === 0 ? { decoderConfig: { codec: "mp4a.40." + wasm.profile, numberOfChannels: wasm.chc, sampleRate: SR, description: wasm.asc } } : undefined));
+    } else {
+      let aErr = null;
+      const acfg = nativeAac ? aacCfg : { codec: "opus", sampleRate: SR, numberOfChannels: 2, bitrate: 160000 };
+      const aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (aErr = e) });
+      aenc.configure(acfg);
+      const CH = 4800, NS = Math.floor(audio.total * SR);
+      for (let o = 0; o < NS; o += CH) {
+        const n = Math.min(CH, NS - o), buf = new Float32Array(n * 2);
+        buf.set(audio.L.subarray(o, o + n), 0); buf.set(audio.R.subarray(o, o + n), n);
+        const ad = new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((o / SR) * 1e6), data: buf });
+        aenc.encode(ad); ad.close();
+        if (aenc.encodeQueueSize > 20) await new Promise((r) => setTimeout(r, 1));
+        if (aErr) throw aErr;
+      }
+      await aenc.flush(); if (aErr) throw aErr;
     }
-    await aenc.flush(); if (aErr) throw aErr;
-    audio.L = audio.R = null;
+    audio.L = audio.R = null; wasm = null;
 
     let encErr = null;
     const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: (e) => (encErr = e) });
