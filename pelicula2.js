@@ -266,17 +266,23 @@
     for (const c of chapters) if (theme[c.cat] && S[theme[c.cat]]) S[theme[c.cat]].places.push(c);
     // bloques temáticos vacíos: se suman al reparto de la ciudad
     for (const k of Object.values(theme)) if (!S[k].places.length) cityKeys.push(k);
+    let city = chapters.filter((c) => !theme[c.cat] || !S[theme[c.cat]].places.includes(c));
+    // «Luces de Viena» (Adagio): el lugar de ciudad más nocturno, si lo es de verdad
+    const med = (c) => { const L = c.items.filter((p) => !p.v).map((p) => p.lum).sort((x, y) => x - y); return L.length ? L[L.length >> 1] : 1; };
+    const night = city.filter((c) => c.items.length >= 10 && med(c) < 0.34).sort((x, y) => med(x) - med(y))[0];
+    if (night) { S.adagio.places.push(night); S.adagio.themed = true; city = city.filter((c) => c !== night); cityKeys.splice(cityKeys.indexOf("adagio"), 1); }
     const cityOrder = MUSIC.map((m) => m.key).filter((k) => cityKeys.includes(k));
-    const city = chapters.filter((c) => !theme[c.cat] || !S[theme[c.cat]].places.includes(c));
-    // los lugares de ciudad se reparten en orden cronológico según la capacidad musical de cada bloque
-    const capSum = cityOrder.reduce((s, k) => s + S[k].capItems, 0), tot = city.reduce((s, c) => s + c.items.length, 0);
-    let acc = 0;
-    for (const c of city) {
-      const mid = (acc + c.items.length / 2) / Math.max(1, tot); acc += c.items.length;
-      let run = 0, dest = cityOrder[cityOrder.length - 1];
-      for (const k of cityOrder) { run += S[k].capItems / capSum; if (mid <= run) { dest = k; break; } }
-      S[dest].places.push(c);
-    }
+    // el resto de la ciudad, en orden cronológico, se corta en tramos contiguos según la capacidad de cada bloque
+    const flat = city.flatMap((c) => c.items.map((p) => ({ p, c })));
+    const capSum = cityOrder.reduce((s, k) => s + S[k].capItems, 0);
+    let pos = 0;
+    cityOrder.forEach((k, j) => {
+      const n = j === cityOrder.length - 1 ? flat.length - pos : Math.round((flat.length * S[k].capItems) / capSum);
+      const slice = flat.slice(pos, pos + n); pos += n;
+      const byC = new Map(); for (const { p, c } of slice) { if (!byC.has(c)) byC.set(c, []); byC.get(c).push(p); }
+      for (const [c, items] of byC) S[k].places.push({ ...c, items, cont: items[0] !== c.items[0], start: whenOf(items[0]) });
+    });
+    for (const k of Object.values(theme)) if (S[k].places.length && !cityKeys.includes(k)) S[k].themed = true;
     // ningún bloque vacío: se parte el lugar más grande del bloque vecino (sigue siendo contiguo)
     for (let si = 0; si < order.length; si++) {
       const s = order[si]; if (s.places.length) continue;
@@ -337,7 +343,7 @@
           list.push(sh);
         }
       }
-      if (sec.M.title && si > 0) { const f = list.find((x) => !x.fixed); if (f) { f.title = sec.M.title; f.label = null; f.w += 1.5; } }
+      if (si > 0) { const f = list.find((x) => !x.fixed); if (f) { const fp = sec.places[0]; f.title = sec.themed && sec.M.title ? sec.M.title : fp ? fp.name : sec.M.title; if (sec.M.key === "dies" && sec.places.length === 1) f.title = fp.name; f.label = null; f.w += 1.5; } }
       // tiempos: cada plano dura un número entero de pulsos
       const B = [...sec.beats]; const endT = si === order.length - 1 ? total : sec.b;
       const startT = si === 0 ? (B[0] || 9) : sec.a;
