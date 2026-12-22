@@ -267,20 +267,34 @@
     // bloques temáticos vacíos: se suman al reparto de la ciudad
     for (const k of Object.values(theme)) if (!S[k].places.length) cityKeys.push(k);
     let city = chapters.filter((c) => !theme[c.cat] || !S[theme[c.cat]].places.includes(c));
-    // «Luces de Viena» (Adagio): el lugar de ciudad más nocturno, si lo es de verdad
-    const med = (c) => { const L = c.items.filter((p) => !p.v).map((p) => p.lum).sort((x, y) => x - y); return L.length ? L[L.length >> 1] : 1; };
-    const night = city.filter((c) => c.items.length >= 10 && med(c) < 0.34).sort((x, y) => med(x) - med(y))[0];
-    if (night) { S.adagio.places.push(night); S.adagio.themed = true; city = city.filter((c) => c !== night); cityKeys.splice(cityKeys.indexOf("adagio"), 1); }
+    // la ciudad va en dos parejas de bloques seguidos (Fígaro+Serenata y Adagio+Júpiter) para que un lugar
+    // nunca quede partido por otros: los lugares enteros se reparten en orden cronológico entre las parejas,
+    // y dentro de cada pareja se cortan en un tramo contiguo
     const cityOrder = MUSIC.map((m) => m.key).filter((k) => cityKeys.includes(k));
-    // el resto de la ciudad, en orden cronológico, se corta en tramos contiguos según la capacidad de cada bloque
-    const flat = city.flatMap((c) => c.items.map((p) => ({ p, c })));
-    const capSum = cityOrder.reduce((s, k) => s + S[k].capItems, 0);
-    let pos = 0;
-    cityOrder.forEach((k, j) => {
-      const n = j === cityOrder.length - 1 ? flat.length - pos : Math.round((flat.length * S[k].capItems) / capSum);
-      const slice = flat.slice(pos, pos + n); pos += n;
-      const byC = new Map(); for (const { p, c } of slice) { if (!byC.has(c)) byC.set(c, []); byC.get(c).push(p); }
-      for (const [c, items] of byC) S[k].places.push({ ...c, items, cont: items[0] !== c.items[0], start: whenOf(items[0]) });
+    const groups = []; let g = [];
+    MUSIC.forEach((m) => { if (cityOrder.includes(m.key)) g.push(m.key); else if (g.length) { groups.push(g); g = []; } });
+    if (g.length) groups.push(g);
+    const gcap = groups.map((G) => G.reduce((s, k) => s + S[k].beats.length + 1, 0)), gtot = gcap.reduce((a, b) => a + b, 0);
+    const ctot = city.reduce((s, c) => s + c.items.length, 0);
+    const gOf = new Map(); let accN = 0, gi = 0, run = gcap[0] / gtot;
+    city.forEach((c, ci) => {
+      const mid = (accN + c.items.length / 2) / Math.max(1, ctot); accN += c.items.length;
+      while (gi < groups.length - 1 && mid > run && city.length - ci >= groups.length - gi - 1 + 0) { gi++; run += gcap[gi] / gtot; }
+      gOf.set(c, gi);
+    });
+    // cada pareja con algo: si una se queda vacía, se le pasa el lugar más cercano
+    for (let k = 0; k < groups.length; k++) if (![...gOf.values()].includes(k) && city.length > groups.length - 1) {
+      const cand = k === 0 ? city[0] : city[city.length - 1]; gOf.set(cand, k);
+    }
+    groups.forEach((G, k) => {
+      const flat = city.filter((c) => gOf.get(c) === k).flatMap((c) => c.items.map((p) => ({ p, c })));
+      const cs = G.reduce((s, key) => s + S[key].capItems, 0); let pos = 0;
+      G.forEach((key, j) => {
+        const n = j === G.length - 1 ? flat.length - pos : Math.round((flat.length * S[key].capItems) / cs);
+        const slice = flat.slice(pos, pos + n); pos += n;
+        const byC = new Map(); for (const { p, c } of slice) { if (!byC.has(c)) byC.set(c, []); byC.get(c).push(p); }
+        for (const [c, items] of byC) S[key].places.push({ ...c, items, cont: items[0] !== c.items[0], start: whenOf(items[0]) });
+      });
     });
     for (const k of Object.values(theme)) if (S[k].places.length && !cityKeys.includes(k)) S[k].themed = true;
     // ningún bloque vacío: se parte el lugar más grande del bloque vecino (sigue siendo contiguo)
